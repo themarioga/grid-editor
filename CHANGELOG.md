@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [9.3.0] - 2026-12-01
+
 ### Added
 - **Navbar** (`grideditor.navbar.js`) and **sidebar** (`grideditor.sidenav.js`)
   container plugins. A navbar is Bootstrap 5.3's, with a brand, lists of
