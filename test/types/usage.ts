@@ -127,6 +127,12 @@ const autoplay: CarouselOptions = { ride: 'always' };
 
 ge.createContainer('offcanvas', { title: 'Menu', trigger: false, trigger_label: 'Open', placement: 'end', backdrop: 'static', scroll: true, keyboard: false, responsive: 'lg', dark: true });
 new GridEditor('#other', { offcanvas: { placement: 'top', backdrop: false, responsive: null } });
+ge.createContainer('navbar', { brand: 'ACME', expand: 'md', collapse: 'offcanvas', offcanvas_placement: 'start', bg: 'dark', theme: 'dark', position: 'fixed-top', width: 'fixed' });
+ge.createContainer('sidenav', { brand: false, width: '20rem', style: 'plain', full_height: true, responsive: 'lg', trigger_label: 'Index' });
+new GridEditor('#nav', {
+    navbar: { expand: false, collapse: false, browse: function(done, field) { done(field.property === 'src' ? '/logo.svg' : field.value); } },
+    sidenav: { bg: null, browse: function() { return Promise.resolve('/page'); } },
+});
 ge.canvas.addEventListener('grideditor:offcanvas-orphan', function(event) {
     const payload: OffcanvasOrphanPayload = event.detail;
     payload.missing.toUpperCase();

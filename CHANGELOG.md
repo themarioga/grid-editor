@@ -5,6 +5,41 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [Unreleased]
+
+### Added
+- **Navbar** (`grideditor.navbar.js`) and **sidebar** (`grideditor.sidenav.js`)
+  container plugins. A navbar is Bootstrap 5.3's, with a brand, lists of
+  links, dropdowns, texts and free zones of rows and columns, that folds into
+  a collapse or an offcanvas, or not at all. A sidebar is the _Sidebars_
+  example, with collapsible submenus or dropdowns, that becomes an offcanvas
+  below a breakpoint. Every piece has a drawer, its text is edited where it
+  stands, and its options - the settings `navbar` and `sidenav`, and the
+  panel - include a `browse(done, { node, property, value })` for the host's
+  file browser. The plugin is called `sidenav` and the toolbar says _Sidebar_,
+  because the editor's `sidebar` setting is its own settings panel.
+- The plugin hook `kindLabel(kind)`, for the title the settings panel gives a
+  kind a feature plugin made up.
+- `ge.createPaneControls(…, options)`, with `options.presets` for the preset
+  classes of the pane's panel.
+
+### Changed
+- The toolbar's container and row buttons, `ge.place` - `createContainer`,
+  `createRow`, `createSection`… with `appendTo` and the like - and the
+  clipboard's paste tool now ask a feature's `accepts(region, node)`, as a
+  drag, Ctrl+V and the buttons of a feature plugin already did. What the
+  toolbar was going to add to a region that will not have it goes to the
+  canvas, after the block the region is in. `ge.place` warns, adds nothing
+  and returns `null`: `createSection({ appendTo: <a column> })`, which left
+  the section in the column, no longer does.
+
+### Fixed
+- `ge.makeLabelEditable` put a Bootstrap toggle back when the editing was
+  done even if it had been apart before, as an accordion item's button is:
+  renaming an item left its collapse working in the canvas. It now puts back
+  only what it took.
+
+
 ## [9.2.6] - 2026-11-22
 
 ### Fixed

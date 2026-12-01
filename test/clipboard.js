@@ -1497,6 +1497,159 @@ async function cutTests(t) {
         memory.gone && memory.taken && memory.b === 'text,row:1', memory);
 }
 
+/**
+ * A navbar and a sidenav are copied whole, with ids of their own (spec
+ * navbar), and a navbar or a sidenav pasted where a free zone is will not have
+ * it goes to the canvas, after the block that holds the zone.
+ */
+var NAV_START = HELPERS + `
+    localStorage.clear();
+    if (window.fixture.editor()) { window.fixture.editor().destroy(); }
+    document.querySelector('#myGrid').innerHTML =
+        '<div class="row" id="first"><div class="column col-12" id="firstcol"></div></div>' +
+        '<div class="row" id="second"><div class="column col-12" id="secondcol"></div></div>';
+    window.ge = window.fixture.init({
+        plugins: window.fixture.plugins(['clipboard', 'navbar', 'sidenav']), active_target: true, confirm_delete: false,
+    });
+    window.warnings = [];
+    if (!window.warnWrapped) {
+        window.warnWrapped = true;
+        const warn = console.warn;
+        console.warn = function() { window.warnings.push(Array.prototype.join.call(arguments, ' ')); warn.apply(console, arguments); };
+    }
+    /** A pointer on the canvas, which is what says which editor the keys are for. */
+    window.use = function() { document.querySelector('#myGrid').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); };
+    window.press = function(letter) {
+        const e = new KeyboardEvent('keydown', { key: letter, code: 'Key' + letter.toUpperCase(), ctrlKey: true, bubbles: true, cancelable: true });
+        (document.activeElement || document.body).dispatchEvent(e);
+        return e.defaultPrevented;
+    };
+    window.zone = function() {
+        const picker = document.querySelector('#firstcol [data-ge-container="navbar"] > .ge-container-drawer .ge-nav-add');
+        picker.click();
+        Array.from(document.querySelectorAll('.ge-nav-picker a'))[2].click();
+        const zone = document.querySelector('#myGrid [data-ge-nav="zone"]');
+        zone.id = 'zone';
+        document.querySelector('#zone .column').id = 'zonecol';
+        return zone;
+    };
+`;
+
+async function navTests(t) {
+    var page = await t.page(FIXTURE, `window.fixture`);
+
+    var navbar = await page.eval(NAV_START + `
+        const made = ge.createContainer('navbar', { collapse: 'offcanvas', appendTo: document.querySelector('#firstcol') });
+        clickAll(toolOf(made, 'ge-copy'));
+        const describe = function(container) {
+            const area = container.querySelector('.offcanvas');
+            const toggler = container.querySelector('.navbar-toggler');
+            const title = area.querySelector('.offcanvas-title');
+            return {
+                id: area.id, target: toggler.getAttribute('data-bs-target'), controls: toggler.getAttribute('aria-controls'),
+                labelledby: area.getAttribute('aria-labelledby'), title: title.id,
+            };
+        };
+        const original = describe(made);
+        clickAll(toolOf(document.querySelector('#secondcol'), 'ge-paste'));
+        const navbars = Array.from(document.querySelectorAll('#myGrid [data-ge-container="navbar"]'));
+        return { count: navbars.length, original: original, now: describe(navbars[0]), copy: describe(navbars[1]), unique: ` + IDS_UNIQUE + ` };
+    `);
+    t.check('AC-38 a pasted navbar has new ids for its offcanvas and its title, and its toggler and aria-labelledby follow them; the original does not change',
+        navbar.count === 2 && JSON.stringify(navbar.original) === JSON.stringify(navbar.now) && navbar.copy.id !== navbar.original.id &&
+        navbar.copy.title !== navbar.original.title && navbar.copy.target === '#' + navbar.copy.id && navbar.copy.controls === navbar.copy.id &&
+        navbar.copy.labelledby === navbar.copy.title && navbar.unique, navbar);
+
+    var sidenav = await page.eval(NAV_START + `
+        const made = ge.createContainer('sidenav', { appendTo: document.querySelector('#firstcol') });
+        const list = made.querySelector('ul.nav');
+        list.querySelector(':scope > .ge-tools-drawer .ge-nav-add').click();
+        Array.from(document.querySelectorAll('.ge-nav-picker a'))[1].click();
+        clickAll(toolOf(document.querySelector('#myGrid [data-ge-container="sidenav"]'), 'ge-copy'));
+        clickAll(toolOf(document.querySelector('#secondcol'), 'ge-paste'));
+        const submenus = Array.from(document.querySelectorAll('#myGrid [data-ge-nav="submenu"]'));
+        const describe = function(item) {
+            const toggle = item.querySelector(':scope > a');
+            return { id: item.querySelector('.collapse').id, href: toggle.getAttribute('href'), controls: toggle.getAttribute('aria-controls') };
+        };
+        return { count: submenus.length, first: describe(submenus[0]), second: describe(submenus[1]) };
+    `);
+    t.check('AC-39 a pasted sidenav has a new id for its submenu, which its toggle\'s href and aria-controls follow',
+        sidenav.count === 2 && sidenav.first.id !== sidenav.second.id && sidenav.second.href === '#' + sidenav.second.id &&
+        sidenav.second.controls === sidenav.second.id && sidenav.first.href === '#' + sidenav.first.id, sidenav);
+
+    var intoZone = await page.eval(NAV_START + `
+        ge.createContainer('navbar', { appendTo: document.querySelector('#firstcol') });
+        window.zone();
+        ge.createContainer('sidenav', { appendTo: document.querySelector('#secondcol') });
+        clickAll(toolOf(document.querySelector('#myGrid [data-ge-container="sidenav"]'), 'ge-copy'));
+        use();
+        ge.setActiveTarget(document.querySelector('#zonecol'));
+        const handled = press('v');
+        // What a block the zone will not have lands as is on the canvas, between the rows
+        const top = Array.from(document.querySelector('#myGrid').children).filter(function(child) { return !child.matches('.ge-tools-drawer, .ge-resize-handle'); });
+        return {
+            handled: handled, inZone: document.querySelectorAll('#zone [data-ge-container]').length,
+            sidenavs: document.querySelectorAll('#myGrid [data-ge-container="sidenav"]').length,
+            order: top.map(function(block) { return block.id || (block.matches('[data-ge-container="sidenav"]') ? 'pasted' : '?'); }).join(),
+        };
+    `);
+    t.check('AC-76 pasting a sidenav with a column of a free zone as the target puts it on the canvas after the block that holds the zone',
+        intoZone.sidenavs === 2 && intoZone.inZone === 0 && intoZone.order === 'first,pasted,second', intoZone);
+
+    var zoneTarget = await page.eval(NAV_START + `
+        ge.createContainer('navbar', { appendTo: document.querySelector('#firstcol') });
+        window.zone();
+        const other = ge.createContainer('navbar', { appendTo: document.querySelector('#secondcol') });
+        clickAll(toolOf(other, 'ge-copy'));
+        use();
+        ge.setActiveTarget(document.querySelector('#zone'));
+        press('v');
+        return {
+            inZone: document.querySelectorAll('#zone [data-ge-container]').length,
+            navbars: document.querySelectorAll('#myGrid [data-ge-container="navbar"]').length,
+            zoneRows: document.querySelectorAll('#zone > .row').length,
+            top: Array.from(document.querySelector('#myGrid').children).filter(function(child) { return !child.matches('.ge-tools-drawer, .ge-resize-handle'); }).length,
+        };
+    `);
+    t.check('AC-103 pasting a navbar with the zone itself as the target puts it on the canvas, not in the zone',
+        zoneTarget.inZone === 0 && zoneTarget.navbars === 3 && zoneTarget.zoneRows === 1 && zoneTarget.top === 3, zoneTarget);
+
+    var rowIntoZone = await page.eval(NAV_START + `
+        ge.createContainer('navbar', { appendTo: document.querySelector('#firstcol') });
+        window.zone();
+        const row = ge.createRow([12], { appendTo: document.querySelector('#secondcol') });
+        row.classList.add('copied-row');
+        clickAll(toolOf(row, 'ge-copy'));
+        use();
+        ge.setActiveTarget(document.querySelector('#zone'));
+        press('v');
+        const rows = Array.from(document.querySelectorAll('#zone > .row'));
+        return { rows: rows.length, last: rows[rows.length - 1].classList.contains('copied-row') };
+    `);
+    t.check('AC-35 with a free zone as the target, Ctrl+V puts a copied row at the end of the zone', rowIntoZone.rows === 2 && rowIntoZone.last, rowIntoZone);
+
+    var tool = await page.eval(NAV_START + `
+        ge.createContainer('navbar', { appendTo: document.querySelector('#firstcol') });
+        window.zone();
+        const other = ge.createContainer('navbar', { appendTo: document.querySelector('#secondcol') });
+        clickAll(toolOf(other, 'ge-copy'));
+        const before = document.querySelector('#zonecol').innerHTML;
+        window.warnings = [];
+        clickAll(toolOf(document.querySelector('#zonecol'), 'ge-paste'));
+        return {
+            same: document.querySelector('#zonecol').innerHTML === before,
+            navbars: document.querySelectorAll('#myGrid [data-ge-container="navbar"]').length,
+            warned: window.warnings.filter(function(w) { return /does not take it/.test(w); }).length,
+        };
+    `);
+    t.check('AC-80 the Paste tool of a column of a free zone warns and pastes nothing when a navbar is copied',
+        tool.same && tool.navbars === 2 && tool.warned === 1, tool);
+
+    var errors = page.errors();
+    t.check('the navbar clipboard tests logged no errors', errors.length === 0, errors.slice(0, 5));
+}
+
 module.exports = {
     name: 'clipboard',
     description: 'copy and paste, with the clipboard plugin',
@@ -1512,6 +1665,7 @@ module.exports = {
         await shortcutPlaceTests(t);
         await shortcutEditorTests(t);
         await cutTests(t);
+        await navTests(t);
     },
 };
 

@@ -1841,6 +1841,11 @@ function build(instance, baseElem, optionsOrMethod) {
     var type = button.getAttribute("data-ge-container-type");
     var made = container ? CONTAINERS[type].create({}) : rowFromLayout(button.getAttribute("data-ge-layout"));
     var placed = wrapFor(where.region, made);
+    var holder = placed === made ? null : made.parentElement;
+    if (!acceptsBlock(where.region, placed) || holder && !acceptsBlock(holder, made)) {
+      where = canvasAfterTopOf(where.region);
+      placed = wrapFor(where.region, made);
+    }
     return addNode(container ? type : "row", made, function() {
       if (where.before) {
         where.before.parentNode.insertBefore(placed, where.before);
@@ -3224,10 +3229,10 @@ function build(instance, baseElem, optionsOrMethod) {
       });
     }
   }
-  function createPaneControls(pane, kind, tools, confirmText, remove) {
+  function createPaneControls(pane, kind, tools, confirmText, remove, options) {
     var drawer = prependDrawer(pane, "ge-tools-drawer ge-pane-drawer");
     createMoveTool(drawer);
-    addSettingsTool(drawer, pane, settings.pane_classes);
+    addSettingsTool(drawer, pane, options && options.presets ? options.presets : settings.pane_classes);
     hostTools(drawer, tools);
     createTool(drawer, t("tool.delete_pane"), "ge-delete-pane", "bi bi-trash", function() {
       deleteNode(kind, pane, confirmText, function(removed) {
@@ -3276,11 +3281,13 @@ function build(instance, baseElem, optionsOrMethod) {
       return;
     }
     var toggle2 = closest(label, "[data-bs-toggle], [data-ge-bs-toggle]");
+    var keepApart = false;
     editableLabels.add(label);
     label.setAttribute("title", t("tool.rename"));
     label.addEventListener("dblclick", function(e) {
       e.preventDefault();
       e.stopPropagation();
+      keepApart = !!toggle2 && toggle2.hasAttribute("data-ge-bs-toggle");
       suspendToggles(toggle2);
       label.setAttribute("contenteditable", "true");
       label.focus();
@@ -3297,7 +3304,9 @@ function build(instance, baseElem, optionsOrMethod) {
     });
     label.addEventListener("blur", function() {
       label.removeAttribute("contenteditable");
-      resumeToggles(toggle2);
+      if (!keepApart) {
+        resumeToggles(toggle2);
+      }
     });
   }
   function labelIn(button) {
@@ -4421,8 +4430,17 @@ function build(instance, baseElem, optionsOrMethod) {
       case "accordion-item":
         return t("panel.kind_accordion_item");
       default:
-        return kind;
+        return featureKindLabel(kind) || kind;
     }
+  }
+  function featureKindLabel(kind) {
+    var label = null;
+    pluginHooks("kindLabel").forEach(function(hook) {
+      if (label === null) {
+        label = hook(kind) || null;
+      }
+    });
+    return label;
   }
   function addAllColClasses() {
     all(canvas, '.column, div[class*="col-"], div.col').forEach(function(col) {
@@ -4993,6 +5011,10 @@ function build(instance, baseElem, optionsOrMethod) {
       return node;
     }
     var parent = placement === "appendTo" || placement === "prependTo" ? target : target.parentElement;
+    if (parent && !acceptsBlock(parent, node)) {
+      warn(kind + ": " + kindOf(parent) + " does not take it; nothing is added");
+      return null;
+    }
     var add = function() {
       return addNode(kind, node, function() {
         if (placement === "appendTo") {

@@ -2006,6 +2006,15 @@ function build(instance, baseElem, optionsOrMethod) {
             // a column. A row in a row brings a column too
             var placed = wrapFor(where.region, made);
 
+            // What the region will not have goes to the canvas, as a feature's
+            // button does: the column a container was wrapped in is one the
+            // region will not take either
+            var holder = placed === made ? null : made.parentElement;
+            if (!acceptsBlock(where.region, placed) || (holder && !acceptsBlock(holder, made))) {
+                where = canvasAfterTopOf(where.region);
+                placed = wrapFor(where.region, made);
+            }
+
             return addNode(container ? type : 'row', made, function() {
                 if (where.before) {
                     where.before.parentNode.insertBefore(placed, where.before);
@@ -3766,11 +3775,11 @@ function build(instance, baseElem, optionsOrMethod) {
          * A pane drawer: small, inline, and made the same way for every
          * container type so a tab and an accordion item behave alike.
          */
-        function createPaneControls(pane, kind, tools, confirmText, remove) {
+        function createPaneControls(pane, kind, tools, confirmText, remove, options) {
             var drawer = prependDrawer(pane, 'ge-tools-drawer ge-pane-drawer');
 
             createMoveTool(drawer);
-            addSettingsTool(drawer, pane, settings.pane_classes);
+            addSettingsTool(drawer, pane, options && options.presets ? options.presets : settings.pane_classes);
 
             hostTools(drawer, tools);
 
@@ -3839,12 +3848,17 @@ function build(instance, baseElem, optionsOrMethod) {
 
             var toggle = dom.closest(label, '[data-bs-toggle], [data-ge-bs-toggle]');
 
+            // A toggle already apart when the editing starts - an accordion
+            // item's button - stays apart when it ends
+            var keepApart = false;
+
             editableLabels.add(label);
             label.setAttribute('title', t('tool.rename'));
             label.addEventListener('dblclick', function(e) {
                 e.preventDefault();
                 e.stopPropagation();
 
+                keepApart = !!toggle && toggle.hasAttribute('data-ge-bs-toggle');
                 suspendToggles(toggle);
                 label.setAttribute('contenteditable', 'true');
                 label.focus();
@@ -3860,7 +3874,7 @@ function build(instance, baseElem, optionsOrMethod) {
             });
             label.addEventListener('blur', function() {
                 label.removeAttribute('contenteditable');
-                resumeToggles(toggle);
+                if (!keepApart) { resumeToggles(toggle); }
             });
         }
 
@@ -5295,8 +5309,19 @@ function build(instance, baseElem, optionsOrMethod) {
                 case 'section': return t('panel.kind_section');
                 case 'tab': return t('panel.kind_tab');
                 case 'accordion-item': return t('panel.kind_accordion_item');
-                default: return kind;
+                default: return featureKindLabel(kind) || kind;
             }
+        }
+
+        /** What a feature plugin calls a kind it made up, or null when none does. */
+        function featureKindLabel(kind) {
+            var label = null;
+
+            pluginHooks('kindLabel').forEach(function(hook) {
+                if (label === null) { label = hook(kind) || null; }
+            });
+
+            return label;
         }
 
         /**
@@ -6172,6 +6197,13 @@ function build(instance, baseElem, optionsOrMethod) {
             var parent = (placement === 'appendTo' || placement === 'prependTo')
                 ? target
                 : target.parentElement;
+
+            // Checked now, not when a queued add runs: a caller inside an
+            // event handler gets its answer at once
+            if (parent && !acceptsBlock(parent, node)) {
+                warn(kind + ': ' + kindOf(parent) + ' does not take it; nothing is added');
+                return null;
+            }
 
             var add = function() {
                 return addNode(kind, node, function() {

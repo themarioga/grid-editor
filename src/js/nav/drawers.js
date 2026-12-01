@@ -1,0 +1,258 @@
+/**
+ * The editing furniture of the pieces: their markers, drawers, labels and
+ * toggles, and what the drawers do - add a piece, fold a menu - and what a
+ * drop does to the piece moved.
+ */
+import * as dom from '../dom.js';
+import * as pieces from './pieces.js';
+import * as markup from './markup.js';
+import * as convert from './convert.js';
+
+var wired = new WeakSet();
+
+/** The marks of a piece that are the editor's and not the page's. */
+var MARKS = /^ge-nav-/;
+
+/** The text of a node as a label that can be edited in place, or null for a node with no text. */
+function labelOf(node) {
+    var existing = dom.child(node, '.ge-pane-label');
+    if (existing) { return existing; }
+
+    var texts = Array.prototype.filter.call(node.childNodes, function(each) { return each.nodeType === 3; });
+    var content = texts.map(function(each) { return each.textContent; }).join('').trim();
+    if (!content) { return null; }
+
+    texts.forEach(function(each) { each.remove(); });
+
+    return node.appendChild(dom.element('span', { 'class': 'ge-pane-label' }, content));
+}
+
+/**
+ * Rename a node's text in place. A text emptied goes back to the default
+ * of its kind, which `fallback()` says, as a tab's label does not.
+ */
+export function editInPlace(ge, node, fallback) {
+    var label = labelOf(node);
+    if (!label) { return null; }
+
+    ge.makeLabelEditable(label);
+
+    if (!wired.has(label)) {
+        wired.add(label);
+        label.addEventListener('blur', function() {
+            if (label.textContent.trim() === '') { label.textContent = fallback(); }
+        });
+    }
+
+    return label;
+}
+
+/** The text a piece has when it is emptied. */
+function fallbackFor(ge, node, kind, container) {
+    return function() { return ge.t(pieces.defaultLabelKey(node, kind, container)); };
+}
+
+/** The node whose text is the label of a piece, or null for a piece with none. */
+function labelTarget(node, kind) {
+    if (kind === 'nav-link' || kind === 'nav-dropdown') { return dom.child(node, 'a'); }
+    if (kind === 'nav-menu-item') {
+        var type = pieces.itemType(node);
+
+        return type === 'divider' ? null : dom.child(node, markup.ITEM_TAGS[type]);
+    }
+
+    return kind === 'nav-text' || kind === 'nav-brand' ? node : null;
+}
+
+/** The drawer of the brand, which cannot be moved or deleted: only the gear. */
+function brandDrawer(ge, node) {
+    var drawer = dom.element('div', { 'class': 'ge-tools-drawer ge-pane-drawer' });
+
+    node.insertBefore(drawer, node.firstChild);
+    ge.addSettingsTool(drawer, node, []);
+}
+
+function choice(label, choose, title) {
+    return { label: label, title: title || label, choose: choose };
+}
+
+/** A tool that offers a choice of what to add, on a click or a hold. */
+function pickerTool(ge, drawer, title, choices) {
+    var tool = dom.one(drawer, '.ge-nav-add');
+
+    function open() { ge.openPicker(tool, choices(), 'ge-nav-picker'); }
+
+    if (!tool) {
+        tool = ge.createTool(drawer, title, 'ge-nav-add', 'bi bi-plus-circle', function(e) {
+            if (e) { e.preventDefault(); }
+            if (ge.closePicker()) { return; }
+            open();
+        });
+    }
+
+    ge.attachPicker(tool, open);
+
+    return tool;
+}
+
+/** Add `node` to `holder` through the add events, as the tool of a drawer does. */
+function add(ge, node, kind, holder) {
+    return ge.place(node, kind, { appendTo: holder, source: 'tool' });
+}
+
+/** The tool of the container's drawer: add a list, a text or a free zone. */
+export function containerTools(ge, drawer, container) {
+    var type = pieces.typeOf(container);
+
+    pickerTool(ge, drawer, ge.t('tool.add_nav_piece'), function() {
+        var holder = pieces.holderOf(container);
+
+        return [
+            choice(ge.t('container.nav_list_section'), function() {
+                add(ge, markup.list(ge, type, convert.pillsIn(container), 1), 'nav-list', holder);
+            }, ge.t('tool.add_nav_list')),
+            choice(ge.t('container.nav_text'), function() {
+                add(ge, markup.text(ge, type), 'nav-text', holder);
+            }, ge.t('tool.add_nav_text')),
+            choice(ge.t('container.nav_zone'), function() {
+                add(ge, markup.zone(ge), 'nav-zone', holder);
+            }, ge.t('tool.add_nav_zone')),
+        ];
+    });
+}
+
+/** What the drawer of a piece offers to add into it, or null. */
+function addsOf(ge, node, kind, container) {
+    var type = pieces.typeOf(container);
+
+    if (kind === 'nav-list') {
+        return {
+            title: ge.t('tool.add_nav_link'),
+            choices: function() {
+                return [
+                    choice(ge.t('container.nav_link'), function() { add(ge, markup.link(ge), 'nav-link', node); }),
+                    choice(ge.t(type === 'sidenav' ? 'container.nav_submenu' : 'container.nav_dropdown'), function() {
+                        add(ge, type === 'sidenav' ? markup.submenu(ge) : markup.dropdown(ge), 'nav-dropdown', node);
+                    }),
+                ];
+            },
+        };
+    }
+
+    if (kind !== 'nav-dropdown') { return null; }
+
+    var addItem = function(itemType) {
+        add(ge, markup.menuItem(ge, itemType, pieces.isSubmenu(node) ? 'submenu' : 'menu'), 'nav-menu-item', pieces.menuOf(node));
+    };
+
+    return {
+        title: ge.t('tool.add_nav_menu_item'),
+        choices: function() {
+            return [
+                choice(ge.t('container.nav_menu_link'), function() { addItem('link'); }),
+                choice(ge.t('container.nav_menu_divider'), function() { addItem('divider'); }),
+                choice(ge.t('container.nav_menu_header'), function() { addItem('header'); }),
+                choice(ge.t('container.nav_text'), function() { addItem('text'); }),
+            ];
+        },
+    };
+}
+
+function foldTool(ge, drawer, node) {
+    var tool = ge.createTool(drawer, ge.t('tool.fold_nav_menu'), 'ge-nav-fold', 'bi bi-chevron-bar-contract', function(e) {
+        if (e) { e.preventDefault(); }
+
+        var folded = dom.toggleClass(node, 'ge-nav-folded').classList.contains('ge-nav-folded');
+        tool.setAttribute('title', folded ? ge.t('tool.unfold_nav_menu') : ge.t('tool.fold_nav_menu'));
+    });
+
+    return tool;
+}
+
+/**
+ * Put the editing furniture on every piece of a container: a marker class,
+ * a label that can be edited in place, and a drawer. Safe to run twice.
+ */
+export function markContainer(ge, container, loaded) {
+    var type = pieces.typeOf(container);
+
+    // Nothing of the container's own may reach Bootstrap while editing. A
+    // preview has them back, and a getHtml in the middle of one leaves them
+    if (!ge.previewing()) {
+        pieces.togglesOf(container).forEach(function(node) { ge.suspendToggles(node); });
+    }
+
+    pieces.piecesOf(container, loaded).forEach(function(each) {
+        var node = each.node;
+        var kind = each.kind;
+
+        dom.addClass(node, 'ge-nav-piece ge-' + kind);
+
+        var labeled = labelTarget(node, kind);
+        if (labeled) { editInPlace(ge, labeled, fallbackFor(ge, node, kind, container)); }
+
+        if (dom.child(node, '.ge-tools-drawer')) { return; }
+
+        if (kind === 'nav-brand') {
+            brandDrawer(ge, node);
+            return;
+        }
+
+        var drawer = ge.createPaneControls(node, kind, [], ge.t('confirm.delete_nav_piece'), function(removed) {
+            dom.fadeOut(node, 200, removed);
+        }, { presets: [] });
+
+        var del = dom.one(drawer, '.ge-delete-pane');
+        if (del) {
+            del.setAttribute('title', ge.t('tool.delete_nav_piece'));
+            del.setAttribute('aria-label', ge.t('tool.delete_nav_piece'));
+        }
+
+        var adds = addsOf(ge, node, kind, container);
+        if (adds) { pickerTool(ge, drawer, adds.title, adds.choices); }
+        if (kind === 'nav-dropdown') { foldTool(ge, drawer, node); }
+    });
+
+    // The titles of the offcanvas a container has, and the sidenav's button
+    var offcanvas = type === 'navbar' ? pieces.offcanvasOf(container) : pieces.panelOf(container);
+    var title = offcanvas ? dom.one(offcanvas, ':scope > .offcanvas-header .offcanvas-title') : null;
+
+    if (title) {
+        editInPlace(ge, title, function() {
+            return ge.t(type === 'navbar' ? 'container.navbar_offcanvas_title' : 'container.sidenav_offcanvas_title');
+        });
+    }
+
+    var trigger = type === 'sidenav' ? pieces.triggerOf(container) : null;
+    if (trigger) { editInPlace(ge, trigger, function() { return ge.t('container.sidenav_trigger'); }); }
+}
+
+/** What markContainer put on a container, off again: on the canvas, or on a copy of it. */
+export function unmarkContainer(ge, container) {
+    var own = function(node) { return pieces.isOwn(container, node); };
+
+    dom.all(container, '[class*="ge-nav-"]').filter(own).forEach(function(node) {
+        Array.prototype.filter.call(node.classList, function(name) { return MARKS.test(name); })
+            .forEach(function(name) { node.classList.remove(name); });
+        dom.dropEmptyClass(node);
+    });
+
+    dom.all(container, '.ge-pane-label').filter(own).forEach(function(label) { ge.unwrapLabels(label.parentElement); });
+    pieces.togglesOf(container).forEach(function(node) { ge.resumeToggles(node); });
+}
+
+/**
+ * A piece was dropped: it takes the markup of where it landed. A text is a
+ * new element then, and so is given its furniture again.
+ */
+export function afterMove(ge, container, node, loaded) {
+    if (pieces.ownerOf(node, loaded) !== container) { return; }
+
+    var moved = convert.dropped(ge, node, loaded);
+
+    if (moved !== node) {
+        dom.children(moved, '.ge-tools-drawer').forEach(function(drawer) { drawer.remove(); });
+    }
+
+    markContainer(ge, container, loaded);
+}

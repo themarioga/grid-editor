@@ -1,0 +1,94 @@
+/**
+ * The feature plugin the navbar and the sidenav share: what the editor
+ * asks of a plugin that makes up kinds of its own. It is registered by the
+ * first of the two plugins the page loads, and does not depend on the other.
+ */
+import { GridEditor } from '../grideditor.js';
+import * as dom from '../dom.js';
+import * as pieces from './pieces.js';
+import { createPanels, SECTION_KEYS } from './panels.js';
+import { loadedFor, guardLinks } from './canvas.js';
+
+/** Whether a node is, or has in it, a navbar or a sidenav. */
+function holdsNav(node) {
+    var selector = pieces.TYPES.map(function(type) { return '[data-ge-container="' + type + '"]'; }).join(', ');
+
+    return dom.is(node, selector) || !!dom.one(node, selector);
+}
+
+export function registerNav() {
+    if (GridEditor.features.nav) { return; }
+
+    var factory = function(ge) {
+        var loaded = loadedFor(ge);
+        var panels = createPanels(ge, loaded);
+        var guard = guardLinks(ge, loaded);
+
+        return {
+            kindOf: function(node) { return pieces.kindOf(node, loaded); },
+
+            // A free zone is a list rows go in, as a section is
+            regions: '[data-ge-nav="zone"]',
+
+            /**
+             * A zone takes rows and nothing else, and no navbar or sidenav
+             * at any depth: not in it, not in a column of it, and not in a
+             * row that holds one.
+             */
+            accepts: function(region, node) {
+                if (pieces.isZone(region) && !dom.is(node, '.row')) { return false; }
+                if (region.closest && region.closest('[data-ge-nav="zone"]') && holdsNav(node)) { return false; }
+
+                return true;
+            },
+
+            panelSection: function(node, kind) { return panels.pieceSection(node, kind); },
+
+            kindLabel: function(kind) {
+                return SECTION_KEYS[kind] ? ge.t(SECTION_KEYS[kind].labelKey) : null;
+            },
+
+            // What moves: the lists, texts and zones of an area, the links and
+            // dropdowns of a list, and the items of a menu, each among its own
+            onSortable: function(sortable) {
+                var holders = [];
+                var lists = [];
+                var menus = [];
+
+                dom.all(ge.canvas, '[data-ge-container]').forEach(function(container) {
+                    if (!loaded(pieces.typeOf(container))) { return; }
+
+                    var holder = pieces.holderOf(container);
+                    if (holder) { holders.push(holder); }
+
+                    pieces.piecesOf(container, loaded).forEach(function(each) {
+                        if (each.kind === 'nav-list') { lists.push(each.node); }
+                        if (each.kind === 'nav-dropdown') { menus.push(pieces.menuOf(each.node)); }
+                    });
+                });
+
+                sortable(holders, { draggable: '.ge-nav-list, .ge-nav-text, .ge-nav-zone', group: 'nav-block' });
+                sortable(lists, { draggable: '.ge-nav-link, .ge-nav-dropdown', group: 'nav-item' });
+                sortable(menus.filter(Boolean), { draggable: '.ge-nav-menu-item', group: 'nav-menu-item' });
+            },
+
+            onInit: function() { guard.start(); },
+
+            onDeinit: function() {
+                guard.stop();
+                panels.onDeinit();
+            },
+
+            // Nothing of the feature's is in the markup
+            cleanMarkup: function() {},
+
+            onRefresh: function(scope) { panels.onRefresh(scope); },
+
+            onDestroy: function() { panels.onDestroy(); },
+        };
+    };
+
+    // The pieces are markup of the plugins' own, whatever `plugins` names
+    factory.always = true;
+    GridEditor.features.nav = factory;
+}

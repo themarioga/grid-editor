@@ -105,7 +105,7 @@ title. `{kind}` is one of the `panel.kind_*` keys, or a container's own label.
 container.*
 -----------
 
-The containers: tabs, accordions, popups, offcanvases, carousels and cards, and the panes inside them.
+The containers: tabs, accordions, popups, offcanvases, carousels, cards, navbars and sidebars, and the panes and pieces inside them.
 
 | Key | English | Where |
 | --- | --- | --- |
@@ -178,6 +178,108 @@ The containers: tabs, accordions, popups, offcanvases, carousels and cards, and 
 | `container.add_card` | Card | Toolbar button that adds a card |
 | `container.card_title` | Card title | Title of a new card, in its header |
 | `container.card_footer` | Card footer | Text of a new card's footer, when it has one |
+| `container.add_navbar` | Navbar | Toolbar button that adds a navbar |
+| `container.add_sidenav` | Sidebar | Toolbar button that adds a sidebar. The container is `sidenav`: `sidebar` is the settings panel's |
+| `container.navbar_brand` | Brand | Text of a new navbar's brand |
+| `container.sidenav_brand` | Brand | Text of a new sidebar's brand |
+| `container.nav_link` | Link | Text of a new link, and what an emptied link goes back to |
+| `container.nav_dropdown` | Dropdown | Text of a new dropdown, and what an emptied one goes back to. Also its choice in the add menu of a navbar's list |
+| `container.nav_submenu` | Submenu | Text of a new collapsible submenu. Also its choice in the add menu of a sidebar's list |
+| `container.nav_menu_link` | Action | Text of a new link in a menu, and its choice in the add menu of a dropdown |
+| `container.nav_menu_header` | Header | Text of a new header in a menu, and its choice in the add menu of a dropdown |
+| `container.nav_text` | Text | Text of a new text, and its choice in the add menu of a container or a dropdown |
+| `container.navbar_toggle` | Toggle navigation | `aria-label` of a navbar's toggler, written in the interface's language when the navbar is made |
+| `container.navbar_offcanvas_title` | Menu | Title of the header of a navbar that folds into an offcanvas |
+| `container.sidenav_trigger` | Menu | Text of the button that opens a responsive sidebar |
+| `tool.add_nav_piece` | Add… | Container drawer, the tool that adds a list, a text or a free zone |
+| `tool.add_nav_link` | Add link or dropdown | List drawer, the tool that adds a link or a dropdown |
+| `tool.add_nav_menu_item` | Add item | Dropdown drawer, the tool that adds a link, a divider, a header or a text |
+| `tool.fold_nav_menu` | Fold this menu while editing | Dropdown drawer. Editing shows a menu open, and this folds it away |
+| `confirm.delete_nav_piece` | Delete this and everything in it? | Asked before a piece of a navbar or a sidebar is deleted |
+| `container.navbar_section` | Navbar | Heading of a navbar's section of its settings panel |
+| `container.sidenav_section` | Sidebar | Heading of a sidebar's section of its settings panel |
+| `container.nav_brand_show` | Brand | Its checkbox for having a brand |
+| `container.nav_brand_image` | Image | Brand's field for the image's src |
+| `container.nav_brand_alt` | Alt text | Brand's field for the image's alt |
+| `container.nav_brand_height` | Height (px) | Brand's field for the image's height, in pixels |
+| `container.navbar_expand` | Expand | Its select for the breakpoint from which the navbar is expanded |
+| `container.navbar_expand_never` | Never | Expand: never, it is always folded |
+| `container.navbar_expand_always` | Always | Expand: always, it is never folded |
+| `container.navbar_expand_from` | From {breakpoint} | Expand: from that breakpoint up. `{breakpoint}` is `sm`, `md`… |
+| `container.navbar_collapse` | Collapse | Its select for how the navbar folds |
+| `container.navbar_collapse_collapse` | Collapse | Collapse: a collapse Bootstrap opens under the brand |
+| `container.navbar_collapse_offcanvas` | Offcanvas | Collapse: an offcanvas that slides in |
+| `container.navbar_collapse_none` | Not collapsed | Collapse: it does not fold, and has no toggler |
+| `container.navbar_offcanvas_placement` | Side | Its select for the edge the offcanvas comes from |
+| `container.nav_start` | Start | Side: the left in a left to right page |
+| `container.nav_end` | End | Side: the right in a left to right page |
+| `container.nav_bg` | Background | Its select for the background |
+| `container.nav_bg_none` | None | Background: none |
+| `container.nav_bg_body_tertiary` | Light grey | Background: `bg-body-tertiary` |
+| `container.nav_bg_body` | Page | Background: `bg-body` |
+| `container.nav_bg_primary` | Primary | Background: `bg-primary` |
+| `container.nav_bg_secondary` | Secondary | Background: `bg-secondary` |
+| `container.nav_bg_success` | Success | Background: `bg-success` |
+| `container.nav_bg_danger` | Danger | Background: `bg-danger` |
+| `container.nav_bg_warning` | Warning | Background: `bg-warning` |
+| `container.nav_bg_info` | Info | Background: `bg-info` |
+| `container.nav_bg_light` | Light | Background: `bg-light` |
+| `container.nav_bg_dark` | Dark | Background: `bg-dark` |
+| `container.nav_theme` | Theme | Its select for `data-bs-theme` |
+| `container.nav_theme_auto` | Auto | Theme: the page's |
+| `container.nav_theme_light` | Light | Theme: light |
+| `container.nav_theme_dark` | Dark | Theme: dark |
+| `container.navbar_position` | Position | Its select for the position |
+| `container.navbar_position_none` | In the flow | Position: in the flow of the page |
+| `container.navbar_position_fixed_top` | Fixed top | Position: `fixed-top` |
+| `container.navbar_position_fixed_bottom` | Fixed bottom | Position: `fixed-bottom` |
+| `container.navbar_position_sticky_top` | Sticky top | Position: `sticky-top` |
+| `container.navbar_position_sticky_bottom` | Sticky bottom | Position: `sticky-bottom` |
+| `container.navbar_width` | Inner width | Its select for the width of what is inside the navbar |
+| `container.navbar_width_fluid` | Full | Inner width: `container-fluid` |
+| `container.navbar_width_fixed` | Fixed | Inner width: `container` |
+| `container.navbar_width_from` | Full up to {breakpoint} | Inner width: `container-{bp}`. `{breakpoint}` is the key |
+| `container.sidenav_width` | Width | Its field for the width, a css length |
+| `container.sidenav_style` | Link style | Its select for the style of the links |
+| `container.sidenav_style_pills` | Pills | Link style: `nav-pills` |
+| `container.sidenav_style_plain` | Plain | Link style: plain |
+| `container.sidenav_full_height` | Full height | Its checkbox for the full height of the window |
+| `container.sidenav_responsive` | Responsive | Its select for the breakpoint below which the sidebar is an offcanvas |
+| `container.sidenav_responsive_never` | Always visible | Responsive: always visible |
+| `container.sidenav_responsive_from` | Offcanvas below {breakpoint} | Responsive: an offcanvas below that breakpoint. `{breakpoint}` is `sm`, `md`… |
+| `container.sidenav_offcanvas_title` | Menu | Title of the header of a responsive sidebar |
+| `container.nav_close` | Close | `aria-label` of the close button of those headers |
+| `container.nav_list_section` | List | Heading of a list's section, and what the panel calls it |
+| `container.nav_link_section` | Link | Heading of a link's section, and what the panel calls it |
+| `container.nav_dropdown_section` | Dropdown | Heading of a dropdown's section, and what the panel calls it |
+| `container.nav_menu_item_section` | Item | Heading of a menu item's section, and what the panel calls it |
+| `container.nav_text_section` | Text | Heading of a text's section, and what the panel calls it |
+| `container.nav_zone_section` | Free zone | Heading of a free zone's section, and what the panel calls it |
+| `container.nav_brand_section` | Brand | Heading of the brand's section, and what the panel calls it |
+| `container.nav_align` | Alignment | Its select for where a piece sits in the navbar |
+| `container.nav_align_after` | After the previous | Alignment: right after the previous piece |
+| `container.nav_align_end` | At the end | Alignment: at the end (`ms-auto`) |
+| `container.nav_align_center` | Centered | Alignment: centered (`mx-auto`) |
+| `container.nav_scroll` | Scroll | Its checkbox for a list that scrolls |
+| `container.nav_scroll_height` | Height | Its field for the height a list scrolls at |
+| `container.nav_bottom` | At the bottom | Its checkbox for a piece of the sidebar at the bottom (`mt-auto`) |
+| `container.nav_href` | URL | Its field for a link's URL |
+| `container.nav_active` | Active | Its checkbox for the active link |
+| `container.nav_disabled` | Disabled | Its checkbox for a disabled link |
+| `container.nav_new_tab` | New tab | Its checkbox for opening a link in a new tab |
+| `container.nav_menu_end` | Menu on the right | Its checkbox for a menu that opens to the right |
+| `container.nav_submenu_type` | Type | Its select for the kind of menu a sidebar's dropdown is |
+| `container.nav_submenu_type_collapse` | Collapsible | Type: a collapsible submenu |
+| `container.nav_submenu_type_dropdown` | Dropdown | Type: a dropdown |
+| `container.nav_submenu_open` | Open on load | Its checkbox for a submenu open when the page loads |
+| `container.nav_menu_divider` | Divider | Choice in the add menu of a dropdown: a divider |
+| `container.nav_zone` | Free zone | Choice in the add menu of a container: a free zone |
+| `tool.add_nav_list` | Add list | Tooltip of that choice for a list |
+| `tool.add_nav_text` | Add text | Tooltip of that choice for a text |
+| `tool.add_nav_zone` | Add free zone | Tooltip of that choice for a free zone |
+| `tool.unfold_nav_menu` | Unfold this menu | Dropdown drawer, the same tool once the menu is folded away |
+| `container.nav_browse` | Browse… | Title of the button that opens the host's file browser |
+| `tool.delete_nav_piece` | Delete | Delete tool of a piece of a navbar or a sidebar |
 
 
 section.*

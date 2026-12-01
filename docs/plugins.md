@@ -1,7 +1,7 @@
 Writing a plugin
 ================
 
-Tabs, accordions, popups, offcanvases, carousels, cards and the element level controls are not built
+Tabs, accordions, popups, offcanvases, carousels, cards, navbars, sidebars and the element level controls are not built
 into grid-editor: each is a file you load beside it, and loading the file is
 what turns the feature on. `grideditor.card.js` is the shortest of them, and
 the one to read first if you are about to write your own.
@@ -12,6 +12,8 @@ the one to read first if you are about to write your own.
 <script src="dist/plugins/grideditor.popup.min.js"></script>
 <script src="dist/plugins/grideditor.offcanvas.min.js"></script>
 <script src="dist/plugins/grideditor.card.min.js"></script>
+<script src="dist/plugins/grideditor.navbar.min.js"></script>
+<script src="dist/plugins/grideditor.sidenav.min.js"></script>
 <script src="dist/plugins/grideditor.elements.min.js"></script>
 ```
 
@@ -164,8 +166,8 @@ element, and where there may be several, an array.
 | `ge.detailsOf(node)` | A node's settings panel, wherever it is: in its drawer, or open in the offcanvas, popover, modal or sidebar `settings_panel` names, outside the canvas. Find a panel's fields through it, never through the drawer. Null for a node with none. Whole: the plugins' sections and *Responsive*, built only while the panel is open, are built if they were not. `ge.detailsOf(node, { build: false })` hands it back as it is, without building them - for a plugin that only refreshes what may be showing, or asks whether a node has a panel at all |
 | `ge.deleteNode(kind, node, confirmText, animate)` | Remove a node: ask, animate, announce |
 | `ge.place(node, kind, options)` | Put a created node where `appendTo` and friends say, through the add events. `options.source` is the payload's `source`, `api` by default |
-| `ge.createPaneControls(pane, kind, hostTools, confirmText, remove)` | The drawer a pane gets: move, the host's tools, delete. Returns the drawer, for a plugin that wants other tools in it |
-| `ge.makeLabelEditable(label)` | Rename in place, with the Bootstrap toggle suspended while typing |
+| `ge.createPaneControls(pane, kind, hostTools, confirmText, remove, options?)` | The drawer a pane gets: move, the host's tools, delete. Returns the drawer, for a plugin that wants other tools in it. `options.presets` is the list of preset classes its settings panel offers, in place of the `pane_classes` setting: `[]` for a pane that has none |
+| `ge.makeLabelEditable(label)` | Rename in place, with the Bootstrap toggle suspended while typing, and put back after only if it was this call that suspended it: a toggle already suspended - an accordion item's button, a navbar's dropdown - stays so |
 | `ge.labelIn(button)` | The label span inside a button, wrapped if it is not already |
 | `ge.unwrapLabels(scope)` | Take those wrappers off again, for `unmark` |
 | `ge.suspendToggles(scope)` / `ge.resumeToggles(scope)` | Move the attributes Bootstrap's data api acts on - `data-bs-toggle`, `data-bs-dismiss`, `data-bs-slide`, `data-bs-slide-to` and `data-bs-ride` - aside while editing, and back on the way out. They take `scope` and everything under it: a plugin whose container holds others passes the elements that are its own |
@@ -258,7 +260,18 @@ needs to put a new kind of block on the canvas:
   and containers always cut.
 - **`accepts(region, node)`** can turn a block away from a list: `false` and the
   drag will not drop it there, whoever's block and whoever's list. With none of
-  these hooks, every block goes everywhere, as before.
+  these hooks, every block goes everywhere, as before. Every way of adding a
+  block asks it: a drag, Ctrl+V, the toolbar's buttons and `ge.place` - so
+  `createContainer`, `createRow`, `createText`… with `appendTo`, `prependTo`,
+  `insertBefore` or `insertAfter`, and the clipboard's paste tool. What the
+  toolbar was going to add to a region that will not have it goes to the
+  canvas, just after the block the region is in. `ge.place` warns, adds
+  nothing, fires no add event and returns `null` - at once, even from an
+  event handler, whose adds are queued otherwise. Its `null` is then also
+  for a region that would not take the block, and not only for a handler
+  that canceled. The buttons of a feature plugin with `inColumn`, which wrap
+  what they make in a row and a column, and the markup `init` and `setHtml`
+  are given, are not asked.
 - **`toolbar`** adds buttons beside the containers'. A click appends what
   `create()` returns to the canvas, announced as `kind`; a drop puts it where it
   was dropped, or, when that region will not have it, on the canvas just after
@@ -492,6 +505,12 @@ rather than remembering anything about it.
   when the plugin is not loaded.
 - **`kindOf(node)`** returns the `kind` an event should carry for a node the
   plugin owns, or null.
+- **`kindLabel(kind)`** returns the text the settings panel titles a node of a
+  kind the plugin made up with, or null. It is asked where the panel would
+  otherwise show the kind as it is - after a container's `labelKey` and its
+  panes' `paneLabelKey`, and the core's own kinds - and the first plugin that
+  answers wins. The navbar and sidenav plugins' `nav` feature uses it for
+  the kinds of their pieces.
 
 The core's own lists and the plugins' are taken down together: every list made
 through `sortable()` is registered, so `deinit` unmakes exactly those and a

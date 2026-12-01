@@ -140,6 +140,88 @@ export interface CreateOffcanvasOptions extends Placement, OffcanvasOptions {
     trigger_label?: string;
 }
 
+/** A breakpoint a navbar or a sidenav answers to: Bootstrap has none below `sm`. */
+export type NavBreakpoint = 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
+
+/** The backgrounds a navbar and a sidenav offer: `bg-*`. */
+export type NavBackground = 'body-tertiary' | 'body' | 'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info' | 'light' | 'dark';
+
+/** What the browse of the navbar and sidenav plugins is told: the node the field is for, which field, and what it shows. */
+export interface NavBrowseContext {
+    node: HTMLElement;
+    /** `'href'` for a link, an item or the brand; `'src'` for the brand's image. */
+    property: 'href' | 'src';
+    value: string;
+}
+
+/** The host's file browser of the navbar and sidenav plugins, with the form of `inline_style.browse`. */
+export type NavBrowse = (
+    done: (url?: string | null) => void,
+    context: NavBrowseContext,
+) => void | Promise<string | null | undefined>;
+
+/**
+ * The navbar plugin's options, the ones a navbar made new has, as the navbar
+ * setting gives them and createContainer overrides them.
+ */
+export interface NavbarOptions {
+    /** From this breakpoint up it is expanded; `true` always, `false` never. Default `'lg'`. */
+    expand?: boolean | NavBreakpoint;
+    /** How it folds: a collapse, an offcanvas, or `false` for not at all. Default `'collapse'`. */
+    collapse?: 'collapse' | 'offcanvas' | false;
+    /** The edge an offcanvas comes from. Default `'end'`. */
+    offcanvas_placement?: 'start' | 'end';
+    /** `bg-*`; `null` for none. Default `'body-tertiary'`. */
+    bg?: NavBackground | null;
+    /** `data-bs-theme`. Default null. */
+    theme?: 'light' | 'dark' | null;
+    /** `fixed-*` or `sticky-*`; null for in the flow. Default null. */
+    position?: 'fixed-top' | 'fixed-bottom' | 'sticky-top' | 'sticky-bottom' | null;
+    /** The width of what is inside: `'fluid'` (`container-fluid`), `'fixed'` (`container`) or a breakpoint (`container-{bp}`). Default `'fluid'`. */
+    width?: 'fluid' | 'fixed' | NavBreakpoint;
+}
+
+/** The navbar setting: the options of the navbars made new, and the host's file browser. */
+export interface NavbarSetting extends NavbarOptions {
+    browse?: NavBrowse;
+}
+
+/** createContainer('navbar', …): the options, and the brand's text or `false` for none. */
+export interface CreateNavbarOptions extends Placement, NavbarOptions {
+    brand?: string | false;
+}
+
+/**
+ * The sidenav plugin's options, the ones a sidebar made new has, as the
+ * sidenav setting gives them and createContainer overrides them.
+ */
+export interface SidenavOptions {
+    /** A css length the browser takes as a width. Default `'280px'`. */
+    width?: string;
+    /** `bg-*`; `null` for none. Default `'body-tertiary'`. */
+    bg?: NavBackground | null;
+    /** `data-bs-theme`. Default null. */
+    theme?: 'light' | 'dark' | null;
+    /** The links as pills, or plain. Default `'pills'`. */
+    style?: 'pills' | 'plain';
+    /** `vh-100 sticky-top overflow-y-auto`. Default false. */
+    full_height?: boolean;
+    /** Below this breakpoint it is an offcanvas a button opens; null for always visible. Default null. */
+    responsive?: NavBreakpoint | null;
+}
+
+/** The sidenav setting: the options of the sidebars made new, and the host's file browser. */
+export interface SidenavSetting extends SidenavOptions {
+    browse?: NavBrowse;
+}
+
+/** createContainer('sidenav', …): the options, the brand's text or `false` for none, and the button's text. */
+export interface CreateSidenavOptions extends Placement, SidenavOptions {
+    brand?: string | false;
+    /** The text of the button that opens a responsive sidebar. */
+    trigger_label?: string;
+}
+
 /** What a file browser is told about the field it was opened from. */
 export interface InlineStyleBrowseContext {
     node: HTMLElement;
@@ -226,6 +308,10 @@ export interface GridEditorOptions {
     carousel?: CarouselOptions;
     /** The offcanvas plugin: the options of the offcanvases made new. */
     offcanvas?: OffcanvasOptions;
+    /** The navbar plugin: the options of the navbars made new, and `browse`. */
+    navbar?: NavbarSetting;
+    /** The sidenav plugin: the options of the sidebars made new, and `browse`. */
+    sidenav?: SidenavSetting;
     elements?: { enabled?: boolean | 'auto'; selector?: string; auto?: boolean; types?: ElementType[] };
     /** The autosave plugin: what is edited, kept in the browser's storage as it changes. */
     autosave?: AutosaveOptions;
@@ -594,6 +680,8 @@ export declare class GridEditor {
     createContainer(type: 'tabs', options?: CreateTabsOptions): HTMLElement | null;
     createContainer(type: 'carousel', options?: CreateCarouselOptions): HTMLElement | null;
     createContainer(type: 'offcanvas', options?: CreateOffcanvasOptions): HTMLElement | null;
+    createContainer(type: 'navbar', options?: CreateNavbarOptions): HTMLElement | null;
+    createContainer(type: 'sidenav', options?: CreateSidenavOptions): HTMLElement | null;
     createContainer(type: string, options?: Placement & Record<string, unknown>): HTMLElement | null;
     addTab(container: Target, options?: PaneOptions): HTMLElement | null;
     addAccordionItem(container: Target, options?: PaneOptions): HTMLElement | null;

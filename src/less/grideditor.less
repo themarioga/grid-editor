@@ -1325,6 +1325,205 @@ html.ge-sidebar-open {
     .column.ge-resizing > .ge-tools-drawer > .ge-resize-size {
         display: block;
     }
+
+    /* Navbars and sidenavs. Every piece has a small drawer beside its text,
+       the part that folds is open and so are the menus, and nothing of
+       Bootstrap's javascript is involved: what it would open on a click is
+       rendered open here. */
+    [data-ge-container="navbar"],
+    [data-ge-container="sidenav"] {
+        .ge-nav-link,
+        .ge-nav-dropdown,
+        .ge-nav-menu-item {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+
+            > a,
+            > h6,
+            > span,
+            > hr {
+                flex: 1 1 auto;
+            }
+            > .dropdown-menu,
+            > .collapse {
+                flex: 0 0 100%;
+            }
+        }
+        .ge-nav-text,
+        .ge-nav-brand {
+            align-items: center;
+
+            > .ge-pane-drawer {
+                margin-right: 4px;
+            }
+        }
+        .ge-nav-text {
+            display: inline-flex;
+        }
+
+        /* Rows and columns in a free zone are an ordinary region */
+        .ge-nav-zone {
+            min-width: 10rem;
+            padding: @editGutter;
+            outline: 1px dashed @containerColor;
+            outline-offset: -2px;
+        }
+
+        /* A menu is shown open, in its place, and folded away with its tool */
+        .ge-nav-dropdown > .dropdown-menu {
+            display: block;
+            position: static;
+            float: none;
+            transform: none;
+            margin: 0;
+        }
+        .ge-nav-dropdown > .collapse {
+            display: block;
+        }
+        .ge-nav-dropdown.ge-nav-folded {
+            > .dropdown-menu,
+            > .collapse {
+                display: none;
+            }
+        }
+    }
+
+    /* The part of a navbar that folds is shown open, whichever the window.
+       Expanded, Bootstrap's own rules, which are !important, win */
+    [data-ge-container="navbar"] {
+        .navbar-collapse.collapse:not(.show) {
+            display: block;
+        }
+
+        /* An offcanvas is a block in place: Bootstrap fixes it to the
+           window and hides it until its javascript shows it */
+        .offcanvas {
+            position: static;
+            z-index: auto;
+            visibility: visible;
+            transform: none;
+            transition: none;
+            width: auto;
+            height: auto;
+            max-width: none;
+        }
+    }
+
+    /* A sidenav that becomes an offcanvas: the button and the panel both
+       show, at any width, as the offcanvas plugin's do */
+    [data-ge-container="sidenav"] {
+        > button {
+            display: inline-block !important;
+            margin-bottom: @editGutter;
+        }
+        each(@ge-offcanvases, {
+            > .@{value} {
+                position: static;
+                z-index: auto;
+                visibility: visible;
+                transform: none;
+                transition: none;
+                max-width: none;
+                display: flex;
+
+                > .offcanvas-header {
+                    display: flex;
+                }
+            }
+        });
+    }
+}
+
+/* A navbar kept in place by Bootstrap's fixed-* and sticky-* would cover
+   the editor: on the canvas it stays where it is in the page, the preview's
+   too */
+.ge-canvas [data-ge-container="navbar"] {
+    &.fixed-top,
+    &.fixed-bottom,
+    &.sticky-top,
+    &.sticky-bottom {
+        position: static !important;
+    }
+}
+
+/* A breakpoint view narrows the canvas, not the window, and Bootstrap's
+   classes answer to the window: so the navbar plugin says how the view lays
+   a navbar out, and that is what shows - in the preview too. The selectors
+   outweigh Bootstrap's !important utilities. In the all view there is no
+   attribute, and the window decides */
+.ge-canvas {
+    [data-ge-navbar-layout="collapsed"] {
+        .navbar-toggler {
+            display: block !important;
+        }
+        .navbar-collapse {
+            display: none !important;
+            flex-basis: 100% !important;
+
+            &.show,
+            &.collapsing {
+                display: block !important;
+            }
+        }
+        .navbar-nav {
+            flex-direction: column !important;
+
+            .dropdown-menu {
+                position: static !important;
+            }
+        }
+    }
+    [data-ge-navbar-layout="expanded"] {
+        .navbar-toggler {
+            display: none !important;
+        }
+        .navbar-collapse {
+            display: flex !important;
+            flex-basis: auto !important;
+            flex-grow: 1;
+        }
+        .navbar-nav {
+            flex-direction: row !important;
+        }
+    }
+}
+
+/* The same while editing: the part that folds is open, and an offcanvas is
+   a block with its header when collapsed and plain content when expanded */
+.ge-canvas.ge-editing {
+    [data-ge-navbar-layout="collapsed"] {
+        .navbar-collapse {
+            display: block !important;
+        }
+        .offcanvas {
+            background-color: var(--bs-offcanvas-bg) !important;
+            border: var(--bs-offcanvas-border-width) solid var(--bs-offcanvas-border-color) !important;
+
+            > .offcanvas-header {
+                display: flex !important;
+            }
+            > .offcanvas-body {
+                display: block !important;
+                padding: var(--bs-offcanvas-padding-y) var(--bs-offcanvas-padding-x) !important;
+            }
+        }
+    }
+    [data-ge-navbar-layout="expanded"] {
+        .offcanvas {
+            background-color: transparent !important;
+            border-width: 0 !important;
+
+            > .offcanvas-header {
+                display: none !important;
+            }
+            > .offcanvas-body {
+                display: flex !important;
+                flex-grow: 0;
+                padding: 0 !important;
+            }
+        }
+    }
 }
 
 /* drawer_overflow: 'menu'. A drawer keeps its tools to one line; the ones

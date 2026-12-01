@@ -236,6 +236,33 @@ async function previewTests(t, page) {
         off.drawer === 0 && off.made === null && off.warned, off);
 }
 
+async function placeTests(t, page) {
+    var placed = await page.eval(`
+        start();
+        window.warnings = [];
+        if (!window.warnWrapped) {
+            window.warnWrapped = true;
+            const warn = console.warn;
+            console.warn = function() { window.warnings.push(Array.prototype.join.call(arguments, ' ')); warn.apply(console, arguments); };
+        }
+        const column = document.querySelector('#r0c');
+        const before = column.innerHTML;
+        const refused = ge().createSection({ appendTo: column });
+        const sectionsBefore = document.querySelectorAll('#myGrid .ge-section').length;
+        const row = ge().createRow([12], { appendTo: '#s1' });
+        return {
+            refused: refused, same: column.innerHTML === before,
+            warned: window.warnings.filter(function(w) { return /section/.test(w) && /does not take it/.test(w); }).length,
+            row: !!row && row.parentElement === document.querySelector('#s1'),
+        };
+    `);
+    t.check('a section put in a column warns and returns null, leaving the column, and a row put in a section is added (spec navbar AC-114)',
+        placed.refused === null && placed.same && placed.warned === 1 && placed.row, placed);
+
+    var errors = page.errors();
+    t.check('the place tests logged no errors', errors.length === 0, errors.slice(0, 5));
+}
+
 module.exports = {
     name: 'sections',
     description: 'the sections plugin, .container and its kin',
@@ -246,6 +273,7 @@ module.exports = {
         await controlTests(t, page);
         await dragTests(t, page);
         await previewTests(t, page);
+        await placeTests(t, page);
 
         var errors = page.errors();
         t.check('the sections tests logged no errors', errors.length === 0, errors.slice(0, 5));

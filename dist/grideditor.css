@@ -677,6 +677,14 @@ html.ge-sidebar-open {
   /* Resizing: a grip on the column's edge, clear of the drawer, which is
        what keeps the resize gesture and the sort gesture apart */
   /* The units the column would land on, shown in its drawer while dragging */
+  /* Navbars and sidenavs. Every piece has a small drawer beside its text,
+       the part that folds is open and so are the menus, and nothing of
+       Bootstrap's javascript is involved: what it would open on a click is
+       rendered open here. */
+  /* The part of a navbar that folds is shown open, whichever the window.
+       Expanded, Bootstrap's own rules, which are !important, win */
+  /* A sidenav that becomes an offcanvas: the button and the panel both
+       show, at any width, as the offcanvas plugin's do */
 }
 .ge-canvas.ge-editing .ge-tools-drawer {
   /* Positioned, so a tool can hang a picker off itself. Deliberately
@@ -1292,6 +1300,265 @@ html.ge-sidebar-open {
 }
 .ge-canvas.ge-editing .column.ge-resizing > .ge-tools-drawer > .ge-resize-size {
   display: block;
+}
+.ge-canvas.ge-editing [data-ge-container="navbar"],
+.ge-canvas.ge-editing [data-ge-container="sidenav"] {
+  /* Rows and columns in a free zone are an ordinary region */
+  /* A menu is shown open, in its place, and folded away with its tool */
+}
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-link,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-link,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-menu-item,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-link > a,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-link > a,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > a,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > a,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-menu-item > a,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item > a,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-link > h6,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-link > h6,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > h6,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > h6,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-menu-item > h6,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item > h6,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-link > span,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-link > span,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > span,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > span,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-menu-item > span,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item > span,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-link > hr,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-link > hr,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > hr,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > hr,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-menu-item > hr,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item > hr {
+  flex: 1 1 auto;
+}
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-link > .dropdown-menu,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-link > .dropdown-menu,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > .dropdown-menu,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > .dropdown-menu,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-menu-item > .dropdown-menu,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item > .dropdown-menu,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-link > .collapse,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-link > .collapse,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > .collapse,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > .collapse,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-menu-item > .collapse,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item > .collapse {
+  flex: 0 0 100%;
+}
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-text,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-text,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-brand,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-brand {
+  align-items: center;
+}
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-text > .ge-pane-drawer,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-text > .ge-pane-drawer,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-brand > .ge-pane-drawer,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-brand > .ge-pane-drawer {
+  margin-right: 4px;
+}
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-text,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-text {
+  display: inline-flex;
+}
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-zone,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-zone {
+  min-width: 10rem;
+  padding: 5px;
+  outline: 1px dashed #1D8A5E;
+  outline-offset: -2px;
+}
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > .dropdown-menu,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > .dropdown-menu {
+  display: block;
+  position: static;
+  float: none;
+  transform: none;
+  margin: 0;
+}
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > .collapse,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > .collapse {
+  display: block;
+}
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown.ge-nav-folded > .dropdown-menu,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown.ge-nav-folded > .dropdown-menu,
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown.ge-nav-folded > .collapse,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown.ge-nav-folded > .collapse {
+  display: none;
+}
+.ge-canvas.ge-editing [data-ge-container="navbar"] {
+  /* An offcanvas is a block in place: Bootstrap fixes it to the
+           window and hides it until its javascript shows it */
+}
+.ge-canvas.ge-editing [data-ge-container="navbar"] .navbar-collapse.collapse:not(.show) {
+  display: block;
+}
+.ge-canvas.ge-editing [data-ge-container="navbar"] .offcanvas {
+  position: static;
+  z-index: auto;
+  visibility: visible;
+  transform: none;
+  transition: none;
+  width: auto;
+  height: auto;
+  max-width: none;
+}
+.ge-canvas.ge-editing [data-ge-container="sidenav"] > button {
+  display: inline-block !important;
+  margin-bottom: 5px;
+}
+.ge-canvas.ge-editing [data-ge-container="sidenav"] > .offcanvas {
+  position: static;
+  z-index: auto;
+  visibility: visible;
+  transform: none;
+  transition: none;
+  max-width: none;
+  display: flex;
+}
+.ge-canvas.ge-editing [data-ge-container="sidenav"] > .offcanvas > .offcanvas-header {
+  display: flex;
+}
+.ge-canvas.ge-editing [data-ge-container="sidenav"] > .offcanvas-sm {
+  position: static;
+  z-index: auto;
+  visibility: visible;
+  transform: none;
+  transition: none;
+  max-width: none;
+  display: flex;
+}
+.ge-canvas.ge-editing [data-ge-container="sidenav"] > .offcanvas-sm > .offcanvas-header {
+  display: flex;
+}
+.ge-canvas.ge-editing [data-ge-container="sidenav"] > .offcanvas-md {
+  position: static;
+  z-index: auto;
+  visibility: visible;
+  transform: none;
+  transition: none;
+  max-width: none;
+  display: flex;
+}
+.ge-canvas.ge-editing [data-ge-container="sidenav"] > .offcanvas-md > .offcanvas-header {
+  display: flex;
+}
+.ge-canvas.ge-editing [data-ge-container="sidenav"] > .offcanvas-lg {
+  position: static;
+  z-index: auto;
+  visibility: visible;
+  transform: none;
+  transition: none;
+  max-width: none;
+  display: flex;
+}
+.ge-canvas.ge-editing [data-ge-container="sidenav"] > .offcanvas-lg > .offcanvas-header {
+  display: flex;
+}
+.ge-canvas.ge-editing [data-ge-container="sidenav"] > .offcanvas-xl {
+  position: static;
+  z-index: auto;
+  visibility: visible;
+  transform: none;
+  transition: none;
+  max-width: none;
+  display: flex;
+}
+.ge-canvas.ge-editing [data-ge-container="sidenav"] > .offcanvas-xl > .offcanvas-header {
+  display: flex;
+}
+.ge-canvas.ge-editing [data-ge-container="sidenav"] > .offcanvas-xxl {
+  position: static;
+  z-index: auto;
+  visibility: visible;
+  transform: none;
+  transition: none;
+  max-width: none;
+  display: flex;
+}
+.ge-canvas.ge-editing [data-ge-container="sidenav"] > .offcanvas-xxl > .offcanvas-header {
+  display: flex;
+}
+/* A navbar kept in place by Bootstrap's fixed-* and sticky-* would cover
+   the editor: on the canvas it stays where it is in the page, the preview's
+   too */
+.ge-canvas [data-ge-container="navbar"].fixed-top,
+.ge-canvas [data-ge-container="navbar"].fixed-bottom,
+.ge-canvas [data-ge-container="navbar"].sticky-top,
+.ge-canvas [data-ge-container="navbar"].sticky-bottom {
+  position: static !important;
+}
+/* A breakpoint view narrows the canvas, not the window, and Bootstrap's
+   classes answer to the window: so the navbar plugin says how the view lays
+   a navbar out, and that is what shows - in the preview too. The selectors
+   outweigh Bootstrap's !important utilities. In the all view there is no
+   attribute, and the window decides */
+.ge-canvas [data-ge-navbar-layout="collapsed"] .navbar-toggler {
+  display: block !important;
+}
+.ge-canvas [data-ge-navbar-layout="collapsed"] .navbar-collapse {
+  display: none !important;
+  flex-basis: 100% !important;
+}
+.ge-canvas [data-ge-navbar-layout="collapsed"] .navbar-collapse.show,
+.ge-canvas [data-ge-navbar-layout="collapsed"] .navbar-collapse.collapsing {
+  display: block !important;
+}
+.ge-canvas [data-ge-navbar-layout="collapsed"] .navbar-nav {
+  flex-direction: column !important;
+}
+.ge-canvas [data-ge-navbar-layout="collapsed"] .navbar-nav .dropdown-menu {
+  position: static !important;
+}
+.ge-canvas [data-ge-navbar-layout="expanded"] .navbar-toggler {
+  display: none !important;
+}
+.ge-canvas [data-ge-navbar-layout="expanded"] .navbar-collapse {
+  display: flex !important;
+  flex-basis: auto !important;
+  flex-grow: 1;
+}
+.ge-canvas [data-ge-navbar-layout="expanded"] .navbar-nav {
+  flex-direction: row !important;
+}
+/* The same while editing: the part that folds is open, and an offcanvas is
+   a block with its header when collapsed and plain content when expanded */
+.ge-canvas.ge-editing [data-ge-navbar-layout="collapsed"] .navbar-collapse {
+  display: block !important;
+}
+.ge-canvas.ge-editing [data-ge-navbar-layout="collapsed"] .offcanvas {
+  background-color: var(--bs-offcanvas-bg) !important;
+  border: var(--bs-offcanvas-border-width) solid var(--bs-offcanvas-border-color) !important;
+}
+.ge-canvas.ge-editing [data-ge-navbar-layout="collapsed"] .offcanvas > .offcanvas-header {
+  display: flex !important;
+}
+.ge-canvas.ge-editing [data-ge-navbar-layout="collapsed"] .offcanvas > .offcanvas-body {
+  display: block !important;
+  padding: var(--bs-offcanvas-padding-y) var(--bs-offcanvas-padding-x) !important;
+}
+.ge-canvas.ge-editing [data-ge-navbar-layout="expanded"] .offcanvas {
+  background-color: transparent !important;
+  border-width: 0 !important;
+}
+.ge-canvas.ge-editing [data-ge-navbar-layout="expanded"] .offcanvas > .offcanvas-header {
+  display: none !important;
+}
+.ge-canvas.ge-editing [data-ge-navbar-layout="expanded"] .offcanvas > .offcanvas-body {
+  display: flex !important;
+  flex-grow: 0;
+  padding: 0 !important;
 }
 /* drawer_overflow: 'menu'. A drawer keeps its tools to one line; the ones
    that don't fit are hidden behind a more tool at its end, which unfolds it

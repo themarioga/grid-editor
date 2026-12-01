@@ -63,8 +63,10 @@ about every insertion can bind `grideditor:before-add` and switch on
 | `grideditor:after-add-row` | `grideditor:after-add` | no | after insertion, once the canvas is up to date |
 | `grideditor:before-add-column` | `grideditor:before-add` | yes | before a column is inserted |
 | `grideditor:after-add-column` | `grideditor:after-add` | no | |
-| `grideditor:before-add-container` | `grideditor:before-add` | yes | before a container is inserted; `payload.kind` is `tabs`, `accordion`, `popup`, `offcanvas`, `carousel` or `card` |
+| `grideditor:before-add-container` | `grideditor:before-add` | yes | before a container is inserted; `payload.kind` is `tabs`, `accordion`, `popup`, `offcanvas`, `carousel`, `card`, `navbar` or `sidenav` |
 | `grideditor:after-add-container` | `grideditor:after-add` | no | |
+| `grideditor:before-add-nav-list`, `-nav-link`, `-nav-dropdown`, `-nav-menu-item`, `-nav-text`, `-nav-zone` | `grideditor:before-add` | yes | before a piece is added to a navbar or a sidenav: a list, a link, a dropdown, an item of a menu, a text, a free zone |
+| `grideditor:after-add-nav-list`, `-nav-link`… | `grideditor:after-add` | no | |
 | `grideditor:before-add-tab` | `grideditor:before-add` | yes | before a tab is added to a tabs container |
 | `grideditor:after-add-tab` | `grideditor:after-add` | no | |
 | `grideditor:before-add-accordion-item` | `grideditor:before-add` | yes | before an item is added to an accordion |
@@ -115,6 +117,8 @@ The payload
 {
     kind: 'row',          // row | column | text | plain | element
                           // tabs | accordion | popup | offcanvas | carousel | card | tab | accordion-item | carousel-item
+                          // navbar | sidenav | nav-list | nav-link | nav-dropdown | nav-menu-item | nav-text | nav-zone | nav-brand,
+                          // with the navbar and sidenav plugins
                           // section, with the sections plugin
     node: Element,        // the node added, deleted, moved or resized
     parent: Element,      // where it is going, or where it came from on a delete;

@@ -164,7 +164,7 @@ async function creationTests(t) {
         };
     `);
     t.check('every container plugin the page loaded is offered by the toolbar',
-        loaded.registered.join(',') === 'accordion,card,carousel,offcanvas,popup,tabs' &&
+        loaded.registered.join(',') === 'accordion,card,carousel,navbar,offcanvas,popup,sidenav,tabs' &&
         loaded.offered.join(',') === 'accordion,card,popup,tabs',
         loaded);
 
@@ -943,6 +943,80 @@ async function cardTests(t) {
     t.check('the card tests logged no errors', errors.length === 0, errors.slice(0, 5));
 }
 
+/**
+ * What the core does for the navbar and sidenav plugins and for every plugin
+ * (spec navbar): the toolbar and ge.place ask a feature's accepts, and
+ * renaming in place gives a toggle back only when it was this that took it.
+ */
+async function acceptsAndLabelTests(t) {
+    var page = await start(t);
+
+    var refused = await page.eval(EMPTY_CANVAS + `
+        window.warnings = [];
+        if (!window.warnWrapped) {
+            window.warnWrapped = true;
+            const warn = console.warn;
+            console.warn = function() { window.warnings.push(Array.prototype.join.call(arguments, ' ')); warn.apply(console, arguments); };
+        }
+        GridEditor.features.zzaccepts = function() {
+            return { accepts: function(region, node) {
+                const tabs = node.matches('[data-ge-container="tabs"]') || !!node.querySelector('[data-ge-container="tabs"]');
+                return !(tabs && region.matches('.col-x'));
+            } };
+        };
+        GridEditor.features.zzaccepts.always = true;
+        grid().innerHTML = '<div class="row" id="host"><div class="column col-12 col-x" id="picky"></div></div>';
+        window.fixture.init({ active_target: true, plugins: window.fixture.plugins(['tabs']) });
+        const picky = document.querySelector('#picky');
+        ge().setActiveTarget(picky);
+        document.querySelector('.ge-addContainerGroup a[data-ge-container-type="tabs"]').click();
+        const afterButton = {
+            inPicky: picky.querySelectorAll('[data-ge-container="tabs"]').length,
+            onCanvas: Array.from(grid().children).filter(function(child) { return child.querySelector('[data-ge-container="tabs"]') || child.matches('[data-ge-container="tabs"]'); }).length,
+            afterHost: grid().children[Array.from(grid().children).indexOf(document.querySelector('#host')) + 1] !== undefined,
+        };
+        window.warnings = [];
+        const made = ge().createContainer('tabs', { appendTo: '#picky' });
+        const out = { afterButton: afterButton, made: made, warned: window.warnings.filter(function(w) { return /does not take it/.test(w); }).length, inPicky: picky.querySelectorAll('[data-ge-container="tabs"]').length };
+        delete GridEditor.features.zzaccepts;
+        return out;
+    `);
+    t.check('AC-81 the toolbar puts what a region will not have on the canvas after the block that holds the region, and createContainer there warns and returns null',
+        refused.afterButton.inPicky === 0 && refused.afterButton.onCanvas === 1 && refused.afterButton.afterHost &&
+        refused.made === null && refused.warned === 1 && refused.inPicky === 0, refused);
+
+    var accordion = await page.eval(EMPTY_CANVAS + `
+        window.fixture.init({ plugins: window.fixture.plugins(['accordion']) });
+        ge().createContainer('accordion', { appendTo: document.querySelector('#myGrid .column') });
+        const button = document.querySelector('#myGrid .accordion-button');
+        const label = button.querySelector('.ge-pane-label');
+        const before = [button.getAttribute('data-bs-toggle'), button.getAttribute('data-ge-bs-toggle')];
+        label.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+        label.textContent = 'Renamed';
+        label.dispatchEvent(new FocusEvent('blur'));
+        return { before: before, after: [button.getAttribute('data-bs-toggle'), button.getAttribute('data-ge-bs-toggle')] };
+    `);
+    t.check('AC-106 renaming an accordion item leaves its button\'s toggle apart, so Bootstrap does not fold the item while it is typed in',
+        accordion.before[0] === null && accordion.before[1] === 'collapse' && accordion.after[0] === null && accordion.after[1] === 'collapse', accordion);
+
+    var tab = await page.eval(EMPTY_CANVAS + `
+        ge = window.fixture.init({ plugins: window.fixture.plugins(['tabs']) });
+        window.fixture.editor().createContainer('tabs', { appendTo: document.querySelector('#myGrid .column') });
+        const link = document.querySelector('#myGrid .ge-tab .nav-link');
+        const label = link.querySelector('.ge-pane-label');
+        const before = [link.getAttribute('data-bs-toggle'), link.getAttribute('data-ge-bs-toggle')];
+        label.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+        const during = [link.getAttribute('data-bs-toggle'), link.getAttribute('data-ge-bs-toggle')];
+        label.dispatchEvent(new FocusEvent('blur'));
+        return { before: before, during: during, after: [link.getAttribute('data-bs-toggle'), link.getAttribute('data-ge-bs-toggle')] };
+    `);
+    t.check('AC-107 renaming a tab takes its toggle apart while it is typed in, and gives it back when it is left',
+        tab.before[0] === 'tab' && tab.during[0] === null && tab.during[1] === 'tab' && tab.after[0] === 'tab' && tab.after[1] === null, tab);
+
+    var errors = page.errors();
+    t.check('the accepts and label tests logged no errors', errors.length === 0, errors.slice(0, 5));
+}
+
 module.exports = {
     name: 'containers',
     description: 'tabs, accordions, popups and cards',
@@ -954,6 +1028,7 @@ module.exports = {
         await moveTests(t);
         await popupTests(t);
         await cardTests(t);
+        await acceptsAndLabelTests(t);
     },
 };
 
