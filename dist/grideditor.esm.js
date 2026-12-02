@@ -5447,7 +5447,7 @@ GridEditor.t = translate;
 GridEditor._plainHtml = plainHtml;
 GridEditor.Sortable = null;
 GridEditor.bootstrap = null;
-GridEditor.version = false ? "dev" : "9.4.1";
+GridEditor.version = false ? "dev" : "9.4.2";
 GridEditor.locales = {
   en: {
     "tool.move": "Move",
