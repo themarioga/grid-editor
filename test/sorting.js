@@ -127,6 +127,109 @@ async function handleTests(t) {
     t.check('the sorting tests logged no errors', errors.length === 0, errors.slice(0, 5));
 }
 
+/**
+ * The pieces' drawers with the whole drawer as the handle. Without the move
+ * tool they were all tools - a navbar link's was a gear and a bin, side by
+ * side - and a tool never starts a drag, so there was nowhere to take hold
+ * of a tab, an accordion item or a link. Each is now a capsule with a grip at
+ * its start, and the grip drags.
+ */
+async function paneDrawerTests(t) {
+    var page = await t.page(FIXTURE, `window.fixture`);
+
+    await page.eval(`
+        document.documentElement.style.scrollBehavior = 'auto';
+        if (window.fixture.editor()) { window.fixture.editor().destroy(); }
+        document.querySelector('#myGrid').innerHTML =
+            '<div class="row"><div class="column col-6" id="c1"></div><div class="column col-6" id="c2"></div></div>' +
+            '<div class="row"><div class="column col-12" id="c3"></div></div>' +
+            '<div class="row"><div class="column col-4" id="c4"></div><div class="column col-8" id="c5"></div></div>';
+        window.fixture.init({
+            plugins: window.fixture.plugins(['tabs', 'accordion', 'navbar', 'sidenav', 'carousel']),
+            drag_handle: 'drawer',
+            confirm_delete: false,
+        });
+        const ge = window.fixture.editor();
+        ge.createContainer('tabs', { appendTo: document.querySelector('#c1') }).id = 'tabsT';
+        ge.createContainer('accordion', { appendTo: document.querySelector('#c2') }).id = 'accA';
+        ge.createContainer('navbar', { appendTo: document.querySelector('#c3') }).id = 'navN';
+        ge.createContainer('sidenav', { appendTo: document.querySelector('#c4') }).id = 'sideS';
+        ge.createContainer('carousel', { appendTo: document.querySelector('#c5') }).id = 'carC';
+
+        // Each list's pieces named in the order they start in
+        const name = function(prefix, nodes) {
+            Array.from(nodes).forEach(function(node, i) { node.id = prefix + (i + 1); });
+        };
+        name('tab', document.querySelectorAll('#tabsT .ge-tab'));
+        name('acc', document.querySelectorAll('#accA .ge-accordion-item'));
+        name('link', document.querySelectorAll('#navN .ge-nav-list > .ge-nav-link'));
+        name('item', document.querySelectorAll('#navN .ge-nav-menu-item'));
+        name('side', document.querySelectorAll('#sideS .ge-nav-list > .ge-nav-link'));
+        return true;
+    `);
+
+    // Where the grip is: inside the drawer, on none of its tools
+    var grips = await page.eval(`
+        const drawer = function(node) { return node.querySelector(':scope > .ge-tools-drawer'); };
+        const grip = function(node) {
+            const d = drawer(node);
+            d.scrollIntoView({ block: 'center' });
+            const r = d.getBoundingClientRect();
+            return document.elementFromPoint(r.left + 7, r.top + r.height / 2) === d;
+        };
+        const plain = function(node) {
+            return getComputedStyle(drawer(node), '::before').content === 'none';
+        };
+        return {
+            grips: ['#tab1', '#acc1', '#link1', '#item1', '#side1',
+                '#navN .ge-nav-dropdown', '#navN .ge-nav-list'].map(function(selector) {
+                return selector + ':' + grip(document.querySelector(selector));
+            }),
+            brandPlain: plain(document.querySelector('#navN .ge-nav-brand')) &&
+                plain(document.querySelector('#sideS .ge-nav-brand')),
+            slidePlain: plain(document.querySelector('#carC .ge-carousel-item')),
+        };
+    `);
+    t.check('with drag_handle drawer a piece’s drawer has a grip that is no tool, the brand’s and a slide’s none',
+        grips.grips.every(function(each) { return /:true$/.test(each); }) && grips.brandPlain && grips.slidePlain,
+        grips);
+
+    // Taken by the grip, the second of each list goes before the first
+    var drawer = ' > .ge-tools-drawer';
+    var GRIP = { fromDx: 7, xRatio: 0.1, yRatio: 0.15, steps: 20 };
+    await page.drag('#tab2' + drawer, '#tab1', GRIP);
+    await page.drag('#acc2' + drawer, '#acc1', GRIP);
+    await page.drag('#link2' + drawer, '#link1', GRIP);
+    await page.drag('#item2' + drawer, '#item1', GRIP);
+    await page.drag('#side2' + drawer, '#side1', GRIP);
+
+    var orders = await page.eval(`
+        const ids = function(selector) {
+            return Array.from(document.querySelectorAll(selector)).map(function(node) { return node.id; }).slice(0, 2).join(',');
+        };
+        return {
+            tabs: ids('#tabsT .ge-tab'),
+            accordion: ids('#accA .ge-accordion-item'),
+            links: ids('#navN .ge-nav-list > .ge-nav-link'),
+            menu: ids('#navN .ge-nav-menu-item'),
+            sidenav: ids('#sideS .ge-nav-list > .ge-nav-link'),
+        };
+    `);
+    t.check('and dragged by it, a tab, an accordion item, a navbar link, a menu item and a sidenav link reorder',
+        orders.tabs === 'tab2,tab1' && orders.accordion === 'acc2,acc1' && orders.links === 'link2,link1' &&
+        orders.menu === 'item2,item1' && orders.sidenav === 'side2,side1',
+        orders);
+
+    // The tools in the capsule are still tools
+    await page.click('#link1' + drawer + ' .ge-delete-pane');
+    await cdp.sleep(300);
+    var deleted = await page.eval(`return !document.querySelector('#link1') && !!document.querySelector('#link2');`);
+    t.check('and a tool in the capsule is still a tool: its bin deletes the link', deleted);
+
+    var errors = page.errors();
+    t.check('the pane drawer tests logged no errors', errors.length === 0, errors.slice(0, 5));
+}
+
 async function reinitTests(t) {
     var page = await t.page(FIXTURE, `window.fixture`);
 
@@ -176,6 +279,7 @@ module.exports = {
         await drawerTests(t);
         await ownChildrenTests(t);
         await handleTests(t);
+        await paneDrawerTests(t);
         await reinitTests(t);
     },
 };

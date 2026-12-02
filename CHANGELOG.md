@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- With `drag_handle: 'drawer'`, the pieces of a container can be dragged
+  again: a tab, an accordion item, and a navbar's or a sidebar's link,
+  dropdown, menu item or text. Their drawer was small and, with no move tool,
+  nothing but tools, which never start a drag, so there was nowhere to take
+  hold of it. In that mode it is now a capsule around its tools, with a grip
+  at its start and room between them, and that room drags. The brand and a
+  carousel's slides, which do not drag, keep their plain drawer, and nothing
+  changes with `drag_handle: 'tool'`.
+
 
 ## [9.4.0] - 2026-12-02
 

@@ -181,6 +181,9 @@ Session.prototype.click = async function(selector, nth) {
  * reflowed the row. `options.dx`/`options.dy` shift the point in pixels, and
  * `options.steps` is how many moves the pointer makes on the way, since one
  * jump is not always enough for the widget to notice the intersection.
+ * `options.fromDx` presses that many pixels from the left edge of what is
+ * dragged instead of its middle: a drawer that is the handle has tools in
+ * its middle, and they do not start a drag.
  */
 Session.prototype.drag = async function(fromSelector, toSelector, options) {
     options = options || {};
@@ -194,7 +197,7 @@ Session.prototype.drag = async function(fromSelector, toSelector, options) {
         'const a = from.getBoundingClientRect();' +
         'const b = to.getBoundingClientRect();' +
         'return {' +
-        '    from: { x: a.left + a.width / 2, y: a.top + a.height / 2 },' +
+        '    from: { x: ' + (options.fromDx === undefined ? 'a.left + a.width / 2' : 'a.left + ' + options.fromDx) + ', y: a.top + a.height / 2 },' +
         '    to: { x: b.left + b.width * ' + (options.xRatio || 0.5) + ',' +
         '           y: b.top + b.height * ' + (options.yRatio || 0.5) + ' },' +
         '};'

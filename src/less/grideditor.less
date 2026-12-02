@@ -365,6 +365,51 @@
             opacity: 0.7;
         }
     }
+    /* A piece's drawer - a tab's, an accordion item's, a navbar's or a
+       sidenav's link, dropdown or menu item - is small and, with no move
+       tool, nothing but tools: there was not a pixel of it to take hold of.
+       It becomes a capsule around them instead, with a grip at its start and
+       room between them, and that room is what drags. Both classes, so it
+       outweighs what a tab or an accordion item says of its own drawer */
+    .ge-tools-drawer.ge-pane-drawer {
+        /* As tall as its tools: a navbar list stretches its children to its
+           own height, which an open menu makes tall, and a capsule that long
+           read as a block of its own */
+        height: fit-content;
+        gap: 2px;
+        padding: 0 4px 0 14px;
+        border-radius: 4px;
+        background: fade(@containerColor, 12%);
+
+        &::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 4px;
+            width: 6px;
+            height: 14px;
+            transform: translateY(-50%);
+            background-image: radial-gradient(circle, @containerTextColor 1px, transparent 1.3px);
+            background-size: 3px 3px;
+            opacity: 0.7;
+        }
+    }
+    /* What does not drag keeps its plain drawer: a slide moves with its
+       arrows, and the brand stays where it is */
+    .ge-carousel-item > .ge-tools-drawer.ge-pane-drawer,
+    .ge-nav-brand > .ge-tools-drawer.ge-pane-drawer {
+        gap: 0;
+        padding: 0;
+        background: transparent;
+        cursor: auto;
+
+        &::before {
+            content: none;
+        }
+    }
+    .ge-carousel-item > .ge-tools-drawer.ge-pane-drawer {
+        padding: 2px 0;
+    }
 }
 
 /* A node's settings, wherever settings_panel shows them: in its drawer, or
