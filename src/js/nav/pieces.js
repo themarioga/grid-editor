@@ -1,5 +1,5 @@
 /**
- * What a navbar or a sidenav is made of, read from its markup.
+ * What a navbar, a sidenav or a dropdown is made of, read from its markup.
  *
  * Nothing here keeps state, and nothing needs the editor: the build puts a
  * copy of src/js/nav/ in each plugin that imports it, so what the two
@@ -7,7 +7,14 @@
  */
 import * as dom from '../dom.js';
 
-export var TYPES = ['navbar', 'sidenav'];
+/** The containers that hold lists, texts and free zones, and so may not hold one another. */
+export var NAV_TYPES = ['navbar', 'sidenav'];
+
+/** Every container whose pieces these modules know. */
+export var TYPES = NAV_TYPES.concat(['dropdown']);
+
+/** What a dropdown's button or buttons are in: a plain group, or one of the four directions. */
+var DROPDOWN_WRAPS = '.dropdown, .dropup, .dropend, .dropstart, .btn-group';
 
 var WRAPS = '.container, .container-fluid, .container-sm, .container-md, .container-lg, .container-xl, .container-xxl';
 
@@ -71,9 +78,31 @@ export function triggerOf(container) {
     return dom.child(container, 'button');
 }
 
-/** Where the pieces of a container are: the area of a navbar, the panel of a sidenav. */
+/** What holds a dropdown's button or buttons and its menu. */
+export function dropdownOf(container) {
+    return dom.children(container).filter(function(node) { return dom.is(node, DROPDOWN_WRAPS); })[0] || null;
+}
+
+/**
+ * Whether a node is the menu of a dropdown that holds rows and columns, not
+ * a list of items.
+ */
+export function isContentMenu(node) {
+    return dom.is(node, 'div.dropdown-menu');
+}
+
+/** The menu of a dropdown container, whichever it holds, or null. */
+export function dropdownMenuOf(container) {
+    return dom.all(container, '.dropdown-menu').filter(function(node) { return isOwn(container, node); })[0] || null;
+}
+
+/** Where the pieces of a container are: the area of a navbar, the panel of a sidenav, the wrapper of a dropdown. */
 export function holderOf(container) {
-    return typeOf(container) === 'sidenav' ? panelOf(container) : areaOf(container);
+    var type = typeOf(container);
+
+    if (type === 'dropdown') { return dropdownOf(container); }
+
+    return type === 'sidenav' ? panelOf(container) : areaOf(container);
 }
 
 /**
@@ -122,6 +151,11 @@ export function kindOf(node, loaded) {
     var type = typeOf(container);
     var parent = node.parentElement;
     var holder = holderOf(container);
+
+    // The only pieces of a dropdown are the items of its menu
+    if (type === 'dropdown') {
+        return dom.is(node, 'li') && dom.is(parent, 'ul.dropdown-menu') ? 'nav-menu-item' : null;
+    }
 
     if (parent === holder || (type === 'navbar' && parent === wrapOf(container) && dom.is(node, '.navbar-brand'))) {
         if (isZone(node)) { return 'nav-zone'; }
@@ -176,11 +210,23 @@ export function piecesOf(container, loaded) {
     return found;
 }
 
-/** Whether a node is the container's own: not in a free zone of it, and not in another container. */
+/**
+ * Whether a node is the container's own: not in a free zone of it, not in
+ * another container, and not in the free content of a dropdown's menu, which
+ * is the page's.
+ */
 export function isOwn(container, node) {
     var scope = node.parentElement ? node.parentElement.closest('[data-ge-container], [data-ge-nav="zone"]') : null;
 
-    return scope === container;
+    if (scope !== container) { return false; }
+
+    if (typeOf(container) === 'dropdown') {
+        var content = node.parentElement.closest('div.dropdown-menu');
+
+        return !content || !container.contains(content);
+    }
+
+    return true;
 }
 
 /** The nodes of a container's own that Bootstrap's data api acts on. */

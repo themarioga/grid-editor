@@ -1331,7 +1331,8 @@ html.ge-sidebar-open {
        Bootstrap's javascript is involved: what it would open on a click is
        rendered open here. */
     [data-ge-container="navbar"],
-    [data-ge-container="sidenav"] {
+    [data-ge-container="sidenav"],
+    [data-ge-container="dropdown"] {
         .ge-nav-link,
         .ge-nav-dropdown,
         .ge-nav-menu-item {
@@ -1386,6 +1387,37 @@ html.ge-sidebar-open {
             > .collapse {
                 display: none;
             }
+        }
+    }
+
+    /* A dropdown on its own: its menu is open, in its place and below the
+       buttons whichever the direction, since a menu beside them would cover
+       what is next to it. The free content of a menu is a region of rows. */
+    [data-ge-container="dropdown"] {
+        /* The buttons side by side and the menu under both, as wide as they are or as it needs */
+        .btn-group {
+            display: inline-grid;
+            grid-template-columns: repeat(2, auto);
+            justify-content: start;
+        }
+        .btn-group > .dropdown-menu {
+            grid-column: 1 / -1;
+            grid-row: 2;
+        }
+        .dropdown-menu {
+            display: block;
+            position: static;
+            float: none;
+            transform: none;
+            margin: 2px 0 0;
+        }
+        div.dropdown-menu {
+            min-width: 10rem;
+            outline: 1px dashed @containerColor;
+            outline-offset: -2px;
+        }
+        .ge-nav-folded .dropdown-menu {
+            display: none;
         }
     }
 

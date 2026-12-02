@@ -9,12 +9,15 @@ import * as pieces from './pieces.js';
 import { createPanels, SECTION_KEYS } from './panels.js';
 import { loadedFor, guardLinks } from './canvas.js';
 
-/** Whether a node is, or has in it, a navbar or a sidenav. */
-function holdsNav(node) {
-    var selector = pieces.TYPES.map(function(type) { return '[data-ge-container="' + type + '"]'; }).join(', ');
+/** Whether a node is, or has in it, a container of one of these types. */
+function holds(node, types) {
+    var selector = types.map(function(type) { return '[data-ge-container="' + type + '"]'; }).join(', ');
 
     return dom.is(node, selector) || !!dom.one(node, selector);
 }
+
+/** The free content of a dropdown's menu: a region of rows. */
+var CONTENT_MENU = '[data-ge-container="dropdown"] div.dropdown-menu';
 
 export function registerNav() {
     if (GridEditor.features.nav) { return; }
@@ -27,17 +30,24 @@ export function registerNav() {
         return {
             kindOf: function(node) { return pieces.kindOf(node, loaded); },
 
-            // A free zone is a list rows go in, as a section is
-            regions: '[data-ge-nav="zone"]',
+            // A free zone, and the free content of a dropdown's menu, are lists rows go in, as a section is
+            regions: '[data-ge-nav="zone"], ' + CONTENT_MENU,
 
             /**
              * A zone takes rows and nothing else, and no navbar or sidenav
              * at any depth: not in it, not in a column of it, and not in a
-             * row that holds one.
+             * row that holds one. The free content of a dropdown's menu takes
+             * rows too, and none that holds a dropdown as well: Bootstrap has
+             * no menus inside menus.
              */
             accepts: function(region, node) {
                 if (pieces.isZone(region) && !dom.is(node, '.row')) { return false; }
-                if (region.closest && region.closest('[data-ge-nav="zone"]') && holdsNav(node)) { return false; }
+                if (region.closest && region.closest('[data-ge-nav="zone"]') && holds(node, pieces.NAV_TYPES)) { return false; }
+
+                if (loaded('dropdown') && region.closest && region.closest(CONTENT_MENU)) {
+                    if (dom.is(region, CONTENT_MENU) && !dom.is(node, '.row')) { return false; }
+                    if (holds(node, pieces.TYPES)) { return false; }
+                }
 
                 return true;
             },
@@ -57,6 +67,15 @@ export function registerNav() {
 
                 dom.all(ge.canvas, '[data-ge-container]').forEach(function(container) {
                     if (!loaded(pieces.typeOf(container))) { return; }
+
+                    // A dropdown on its own has only the items of its menu to move
+                    if (pieces.typeOf(container) === 'dropdown') {
+                        var own = pieces.dropdownMenuOf(container);
+
+                        if (own && !pieces.isContentMenu(own)) { menus.push(own); }
+
+                        return;
+                    }
 
                     var holder = pieces.holderOf(container);
                     if (holder) { holders.push(holder); }

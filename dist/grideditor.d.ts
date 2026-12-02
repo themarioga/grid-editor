@@ -222,6 +222,40 @@ export interface CreateSidenavOptions extends Placement, SidenavOptions {
     trigger_label?: string;
 }
 
+/** The Bootstrap styles of the button of a dropdown. */
+export type DropdownStyle = 'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info' | 'light' | 'dark' | 'link';
+
+/**
+ * The dropdown plugin's options, the ones a dropdown made new has, as the
+ * dropdown setting gives them and createContainer overrides them.
+ */
+export interface DropdownOptions {
+    /** The text of the button, or of the action of a split one. Default `'Dropdown'`, in the interface's language. */
+    label?: string;
+    /** What the menu holds: items - links, dividers, headers, texts - or free content, rows and columns. Default `'items'`. */
+    menu?: 'items' | 'content';
+    /** `btn-*`. Default `'secondary'`. */
+    style?: DropdownStyle;
+    /** `btn-outline-*`; `link` has none. Default false. */
+    outline?: boolean;
+    /** `btn-sm` or `btn-lg`; null for neither. Default null. */
+    size?: 'sm' | 'lg' | null;
+    /** `dropdown`, `dropup`, `dropend` or `dropstart`. Default `'down'`. */
+    direction?: 'down' | 'up' | 'end' | 'start';
+    /** `dropdown-menu-end`. Default false. */
+    menu_end?: boolean;
+    /** An action and a caret, as two buttons. Default false. */
+    split?: boolean;
+}
+
+/** The dropdown setting: the options of the dropdowns made new, and the host's file browser. */
+export interface DropdownSetting extends DropdownOptions {
+    browse?: NavBrowse;
+}
+
+/** createContainer('dropdown', …) */
+export interface CreateDropdownOptions extends Placement, DropdownOptions {}
+
 /** What a file browser is told about the field it was opened from. */
 export interface InlineStyleBrowseContext {
     node: HTMLElement;
@@ -312,6 +346,8 @@ export interface GridEditorOptions {
     navbar?: NavbarSetting;
     /** The sidenav plugin: the options of the sidebars made new, and `browse`. */
     sidenav?: SidenavSetting;
+    /** The dropdown plugin: the options of the dropdowns made new, and `browse`. */
+    dropdown?: DropdownSetting;
     elements?: { enabled?: boolean | 'auto'; selector?: string; auto?: boolean; types?: ElementType[] };
     /** The autosave plugin: what is edited, kept in the browser's storage as it changes. */
     autosave?: AutosaveOptions;
@@ -682,6 +718,7 @@ export declare class GridEditor {
     createContainer(type: 'offcanvas', options?: CreateOffcanvasOptions): HTMLElement | null;
     createContainer(type: 'navbar', options?: CreateNavbarOptions): HTMLElement | null;
     createContainer(type: 'sidenav', options?: CreateSidenavOptions): HTMLElement | null;
+    createContainer(type: 'dropdown', options?: CreateDropdownOptions): HTMLElement | null;
     createContainer(type: string, options?: Placement & Record<string, unknown>): HTMLElement | null;
     addTab(container: Target, options?: PaneOptions): HTMLElement | null;
     addAccordionItem(container: Target, options?: PaneOptions): HTMLElement | null;

@@ -16,9 +16,13 @@ export function setItemContext(item, context) {
 
     if (!inner) { return; }
 
-    // The kind's own classes first, as they are written when it is made new
+    // The kind's own classes first, as they are written when it is made new. Those of the
+    // place it is going to are not repeated: an item moved between two menus has them already
     var own = String(from[type]).split(' ');
-    var rest = Array.prototype.filter.call(inner.classList, function(name) { return own.indexOf(name) === -1; });
+    var target = String(to[type]).split(' ');
+    var rest = Array.prototype.filter.call(inner.classList, function(name) {
+        return own.indexOf(name) === -1 && target.indexOf(name) === -1;
+    });
 
     inner.className = [to[type]].concat(rest).join(' ');
 

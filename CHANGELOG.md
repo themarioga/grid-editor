@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Dropdown** (`grideditor.dropdown.js`), a container plugin: a Bootstrap 5.3
+  dropdown on its own, in a column. Its menu is a list of items - links,
+  dividers, headers and texts, edited where they stand and reordered as a
+  navbar's dropdowns are - or free content, rows and columns, whichever the
+  settings panel says; changing it asks first. The button can be split, open
+  down, up, right or left, take the menu to the right, and have a Bootstrap
+  style, outlined or not, and a size. The setting `dropdown` and
+  `createContainer('dropdown', …)` take the same options and a `browse` for
+  the host's file browser. It shares `src/js/nav/` with the navbar and sidenav
+  plugins, which it works beside in any order of loading; load the three from
+  the same version.
+
+### Fixed
+- An item dragged from one dropdown's menu to another's, in a navbar or a
+  sidebar, no longer gets the `dropdown-item` class twice.
 
 ## [9.3.0] - 2026-12-01
 

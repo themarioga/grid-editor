@@ -164,7 +164,7 @@ async function creationTests(t) {
         };
     `);
     t.check('every container plugin the page loaded is offered by the toolbar',
-        loaded.registered.join(',') === 'accordion,card,carousel,navbar,offcanvas,popup,sidenav,tabs' &&
+        loaded.registered.join(',') === 'accordion,card,carousel,dropdown,navbar,offcanvas,popup,sidenav,tabs' &&
         loaded.offered.join(',') === 'accordion,card,popup,tabs',
         loaded);
 

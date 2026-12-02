@@ -271,7 +271,9 @@
   ];
 
   // src/js/nav/pieces.js
-  var TYPES = ["navbar", "sidenav"];
+  var NAV_TYPES = ["navbar", "sidenav"];
+  var TYPES = NAV_TYPES.concat(["dropdown"]);
+  var DROPDOWN_WRAPS = ".dropdown, .dropup, .dropend, .dropstart, .btn-group";
   var WRAPS = ".container, .container-fluid, .container-sm, .container-md, .container-lg, .container-xl, .container-xxl";
   var KINDS = ["nav-list", "nav-link", "nav-dropdown", "nav-menu-item", "nav-text", "nav-zone", "nav-brand"];
   function typeOf(container) {
@@ -315,8 +317,25 @@
   function triggerOf(container) {
     return child(container, "button");
   }
+  function dropdownOf(container) {
+    return children(container).filter(function(node) {
+      return is(node, DROPDOWN_WRAPS);
+    })[0] || null;
+  }
+  function isContentMenu(node) {
+    return is(node, "div.dropdown-menu");
+  }
+  function dropdownMenuOf(container) {
+    return all(container, ".dropdown-menu").filter(function(node) {
+      return isOwn(container, node);
+    })[0] || null;
+  }
   function holderOf(container) {
-    return typeOf(container) === "sidenav" ? panelOf(container) : areaOf(container);
+    var type = typeOf(container);
+    if (type === "dropdown") {
+      return dropdownOf(container);
+    }
+    return type === "sidenav" ? panelOf(container) : areaOf(container);
   }
   function ownerOf(node, loaded) {
     var holder = node && node.parentElement ? node.parentElement.closest('[data-ge-container], [data-ge-nav="zone"]') : null;
@@ -357,6 +376,9 @@
     var type = typeOf(container);
     var parent = node.parentElement;
     var holder = holderOf(container);
+    if (type === "dropdown") {
+      return is(node, "li") && is(parent, "ul.dropdown-menu") ? "nav-menu-item" : null;
+    }
     if (parent === holder || type === "navbar" && parent === wrapOf(container) && is(node, ".navbar-brand")) {
       if (isZone(node)) {
         return "nav-zone";
@@ -419,7 +441,14 @@
   }
   function isOwn(container, node) {
     var scope = node.parentElement ? node.parentElement.closest('[data-ge-container], [data-ge-nav="zone"]') : null;
-    return scope === container;
+    if (scope !== container) {
+      return false;
+    }
+    if (typeOf(container) === "dropdown") {
+      var content = node.parentElement.closest("div.dropdown-menu");
+      return !content || !container.contains(content);
+    }
+    return true;
   }
   function togglesOf(container) {
     return all(container, "[data-bs-toggle], [data-ge-bs-toggle], [data-bs-dismiss], [data-ge-bs-dismiss]").filter(function(node) {
@@ -544,8 +573,9 @@
       return;
     }
     var own = String(from[type]).split(" ");
+    var target = String(to[type]).split(" ");
     var rest = Array.prototype.filter.call(inner.classList, function(name) {
-      return own.indexOf(name) === -1;
+      return own.indexOf(name) === -1 && target.indexOf(name) === -1;
     });
     inner.className = [to[type]].concat(rest).join(" ");
     if (type === "link") {
@@ -715,6 +745,23 @@
     return button;
   }
 
+  // src/js/nav/dropdown.js
+  var STYLES = ["primary", "secondary", "success", "danger", "warning", "info", "light", "dark", "link"];
+  var STYLE_CLASS = new RegExp("^btn-(outline-)?(" + STYLES.join("|") + ")$");
+  function ownAll(container, selector) {
+    return all(container, selector).filter(function(node) {
+      return isOwn(container, node);
+    });
+  }
+  function toggleOf(container) {
+    return ownAll(container, ".dropdown-toggle")[0] || null;
+  }
+  function mainOf(container) {
+    return ownAll(container, ".btn").filter(function(node) {
+      return !hasClass(node, "dropdown-toggle");
+    })[0] || null;
+  }
+
   // src/js/nav/drawers.js
   var wired = /* @__PURE__ */ new WeakSet();
   var MARKS = /^ge-nav-/;
@@ -798,8 +845,41 @@
   function add(ge, node, kind, holder) {
     return ge.place(node, kind, { appendTo: holder, source: "tool" });
   }
+  function itemChoices(ge, holder, context) {
+    var addItem = function(itemType2) {
+      add(ge, menuItem(ge, itemType2, context), "nav-menu-item", holder);
+    };
+    return [
+      choice(ge.t("container.nav_menu_link"), function() {
+        addItem("link");
+      }),
+      choice(ge.t("container.nav_menu_divider"), function() {
+        addItem("divider");
+      }),
+      choice(ge.t("container.nav_menu_header"), function() {
+        addItem("header");
+      }),
+      choice(ge.t("container.nav_text"), function() {
+        addItem("text");
+      })
+    ];
+  }
   function containerTools(ge, drawer, container) {
     var type = typeOf(container);
+    if (type === "dropdown") {
+      var addButton = pickerTool(ge, drawer, ge.t("tool.add_nav_menu_item"), function() {
+        var menu = dropdownMenuOf(container);
+        return menu && !isContentMenu(menu) ? itemChoices(ge, menu, "menu") : [];
+      });
+      var held = dropdownMenuOf(container);
+      if (held && isContentMenu(held)) {
+        addButton.style.display = "none";
+      }
+      foldTool(ge, drawer, function() {
+        return dropdownOf(container);
+      });
+      return;
+    }
     pickerTool(ge, drawer, ge.t("tool.add_nav_piece"), function() {
       var holder = holderOf(container);
       return [
@@ -835,26 +915,10 @@
     if (kind !== "nav-dropdown") {
       return null;
     }
-    var addItem = function(itemType2) {
-      add(ge, menuItem(ge, itemType2, isSubmenu(node) ? "submenu" : "menu"), "nav-menu-item", menuOf(node));
-    };
     return {
       title: ge.t("tool.add_nav_menu_item"),
       choices: function() {
-        return [
-          choice(ge.t("container.nav_menu_link"), function() {
-            addItem("link");
-          }),
-          choice(ge.t("container.nav_menu_divider"), function() {
-            addItem("divider");
-          }),
-          choice(ge.t("container.nav_menu_header"), function() {
-            addItem("header");
-          }),
-          choice(ge.t("container.nav_text"), function() {
-            addItem("text");
-          })
-        ];
+        return itemChoices(ge, menuOf(node), isSubmenu(node) ? "submenu" : "menu");
       }
     };
   }
@@ -863,7 +927,11 @@
       if (e) {
         e.preventDefault();
       }
-      var folded = toggleClass(node, "ge-nav-folded").classList.contains("ge-nav-folded");
+      var target = typeof node === "function" ? node() : node;
+      if (!target) {
+        return;
+      }
+      var folded = toggleClass(target, "ge-nav-folded").classList.contains("ge-nav-folded");
       tool.setAttribute("title", folded ? ge.t("tool.unfold_nav_menu") : ge.t("tool.fold_nav_menu"));
     });
     return tool;
@@ -906,6 +974,15 @@
         foldTool(ge, drawer, node);
       }
     });
+    if (type === "dropdown") {
+      var button = mainOf(container) || toggleOf(container);
+      if (button) {
+        editInPlace(ge, button, function() {
+          return ge.t("container.dropdown_label");
+        });
+      }
+      return;
+    }
     var offcanvas = type === "navbar" ? offcanvasOf(container) : panelOf(container);
     var title = offcanvas ? one(offcanvas, ":scope > .offcanvas-header .offcanvas-title") : null;
     if (title) {
@@ -1051,79 +1128,88 @@
   function alignOf(node) {
     return hasClass(node, "ms-auto") ? "end" : hasClass(node, "mx-auto") ? "center" : "after";
   }
+  function settingsOf(ge, container) {
+    return ge.settings[typeOf(container)] || {};
+  }
+  function urlFieldFor(ge, context, kept, container, node, property, name, label, read, write, browseNode) {
+    var field = textControl(write);
+    var holder = element("div", { "class": "input-group input-group-sm" });
+    holder.appendChild(field.control);
+    var button = browseButton(ge, context, settingsOf(ge, container).browse, browseNode || node, property, read, function(url) {
+      write(url);
+      kept.render();
+    });
+    if (button) {
+      holder.appendChild(button);
+    }
+    return {
+      row: fieldRow(name, label, holder, field.id),
+      render: function() {
+        field.control.value = read();
+      }
+    };
+  }
+  function linkFieldsFor(ge, context, kept, container, node, anchor, fields) {
+    fields.push(urlFieldFor(
+      ge,
+      context,
+      kept,
+      container,
+      node,
+      "href",
+      "href",
+      ge.t("container.nav_href"),
+      function() {
+        return anchor.getAttribute("href") || "";
+      },
+      function(value) {
+        anchor.setAttribute("href", value);
+      },
+      anchor
+    ));
+    var active = checkControl(ge.t("container.nav_active"), function(on) {
+      setActive(container, anchor, on);
+      kept.render();
+    });
+    var disabled = checkControl(ge.t("container.nav_disabled"), function(on) {
+      toggleClass(anchor, "disabled", on);
+      if (on) {
+        anchor.setAttribute("aria-disabled", "true");
+      } else {
+        anchor.removeAttribute("aria-disabled");
+        dropEmptyClass(anchor);
+      }
+    });
+    var tab = checkControl(ge.t("container.nav_new_tab"), function(on) {
+      if (on) {
+        anchor.setAttribute("target", "_blank");
+        anchor.setAttribute("rel", "noopener");
+      } else {
+        anchor.removeAttribute("target");
+        anchor.removeAttribute("rel");
+      }
+    });
+    active.box.setAttribute("data-ge-nav-option", "active");
+    disabled.box.setAttribute("data-ge-nav-option", "disabled");
+    tab.box.setAttribute("data-ge-nav-option", "new_tab");
+    fields.push({ row: active.box, render: function() {
+      active.input.checked = hasClass(anchor, "active");
+    } });
+    fields.push({ row: disabled.box, render: function() {
+      disabled.input.checked = hasClass(anchor, "disabled");
+    } });
+    fields.push({ row: tab.box, render: function() {
+      tab.input.checked = anchor.getAttribute("target") === "_blank";
+    } });
+  }
   function createPanels(ge, loaded) {
     var kept = sectionsOf();
     var context = { destroyed: false };
-    function settingsOf(container) {
-      return ge.settings[typeOf(container)] || {};
-    }
     function urlField(container, node, property, name, label, read, write, browseNode) {
-      var field = textControl(write);
-      var holder = element("div", { "class": "input-group input-group-sm" });
-      holder.appendChild(field.control);
-      var button = browseButton(ge, context, settingsOf(container).browse, browseNode || node, property, read, function(url) {
-        write(url);
-        kept.render();
-      });
-      if (button) {
-        holder.appendChild(button);
-      }
-      return {
-        row: fieldRow(name, label, holder, field.id),
-        render: function() {
-          field.control.value = read();
-        }
-      };
+      return urlFieldFor(ge, context, kept, container, node, property, name, label, read, write, browseNode);
     }
     function linkFields(container, node, anchor, fields) {
-      fields.push(urlField(
-        container,
-        node,
-        "href",
-        "href",
-        ge.t("container.nav_href"),
-        function() {
-          return anchor.getAttribute("href") || "";
-        },
-        function(value) {
-          anchor.setAttribute("href", value);
-        },
-        anchor
-      ));
-      var active = checkControl(ge.t("container.nav_active"), function(on) {
-        setActive(container, anchor, on);
-        kept.render();
-      });
-      var disabled = checkControl(ge.t("container.nav_disabled"), function(on) {
-        toggleClass(anchor, "disabled", on);
-        if (on) {
-          anchor.setAttribute("aria-disabled", "true");
-        } else {
-          anchor.removeAttribute("aria-disabled");
-          dropEmptyClass(anchor);
-        }
-      });
-      var tab = checkControl(ge.t("container.nav_new_tab"), function(on) {
-        if (on) {
-          anchor.setAttribute("target", "_blank");
-          anchor.setAttribute("rel", "noopener");
-        } else {
-          anchor.removeAttribute("target");
-          anchor.removeAttribute("rel");
-        }
-      });
-      active.box.setAttribute("data-ge-nav-option", "active");
-      disabled.box.setAttribute("data-ge-nav-option", "disabled");
-      tab.box.setAttribute("data-ge-nav-option", "new_tab");
-      fields.push({ row: active.box, render: function() {
-        active.input.checked = hasClass(anchor, "active");
-      } });
-      fields.push({ row: disabled.box, render: function() {
-        disabled.input.checked = hasClass(anchor, "disabled");
-      } });
-      fields.push({ row: tab.box, render: function() {
-        tab.input.checked = anchor.getAttribute("target") === "_blank";
-      } });
+      linkFieldsFor(ge, context, kept, container, node, anchor, fields);
     }
     function dropdownFields(container, node, fields) {
       var type = typeOf(container);
@@ -1570,12 +1656,13 @@
   }
 
   // src/js/nav/feature.js
-  function holdsNav(node) {
-    var selector = TYPES.map(function(type) {
+  function holds(node, types) {
+    var selector = types.map(function(type) {
       return '[data-ge-container="' + type + '"]';
     }).join(", ");
     return is(node, selector) || !!one(node, selector);
   }
+  var CONTENT_MENU = '[data-ge-container="dropdown"] div.dropdown-menu';
   function registerNav() {
     if (GridEditor.features.nav) {
       return;
@@ -1588,19 +1675,29 @@
         kindOf: function(node) {
           return kindOf(node, loaded);
         },
-        // A free zone is a list rows go in, as a section is
-        regions: '[data-ge-nav="zone"]',
+        // A free zone, and the free content of a dropdown's menu, are lists rows go in, as a section is
+        regions: '[data-ge-nav="zone"], ' + CONTENT_MENU,
         /**
          * A zone takes rows and nothing else, and no navbar or sidenav
          * at any depth: not in it, not in a column of it, and not in a
-         * row that holds one.
+         * row that holds one. The free content of a dropdown's menu takes
+         * rows too, and none that holds a dropdown as well: Bootstrap has
+         * no menus inside menus.
          */
         accepts: function(region, node) {
           if (isZone(region) && !is(node, ".row")) {
             return false;
           }
-          if (region.closest && region.closest('[data-ge-nav="zone"]') && holdsNav(node)) {
+          if (region.closest && region.closest('[data-ge-nav="zone"]') && holds(node, NAV_TYPES)) {
             return false;
+          }
+          if (loaded("dropdown") && region.closest && region.closest(CONTENT_MENU)) {
+            if (is(region, CONTENT_MENU) && !is(node, ".row")) {
+              return false;
+            }
+            if (holds(node, TYPES)) {
+              return false;
+            }
           }
           return true;
         },
@@ -1618,6 +1715,13 @@
           var menus = [];
           all(ge.canvas, "[data-ge-container]").forEach(function(container) {
             if (!loaded(typeOf(container))) {
+              return;
+            }
+            if (typeOf(container) === "dropdown") {
+              var own = dropdownMenuOf(container);
+              if (own && !isContentMenu(own)) {
+                menus.push(own);
+              }
               return;
             }
             var holder = holderOf(container);

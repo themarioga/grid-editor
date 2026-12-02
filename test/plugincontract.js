@@ -148,7 +148,7 @@ async function run(t) {
 
     var plugins = exercised.handles.map(function(handle) { return handle.plugin; }).sort();
     t.check('every plugin the fixture loads was made with a handle',
-        ['accordion', 'alignment', 'card', 'ckeditor', 'clipboard', 'codemirror', 'codemirror-inline', 'elements',
+        ['accordion', 'alignment', 'card', 'ckeditor', 'clipboard', 'codemirror', 'codemirror-inline', 'dropdown', 'elements',
             'gutters', 'inline-style', 'nav', 'navbar', 'offcanvas', 'order', 'popup', 'sections', 'sidenav', 'summernote', 'tabs', 'text', 'tinymce']
             .every(function(name) { return plugins.indexOf(name) !== -1; }),
         plugins);

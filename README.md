@@ -26,7 +26,7 @@ from any web server, or from GitHub Pages, with no build step.
 | [example/basic.html](example/basic.html) | The editor with tinyMCE in the content areas | [live](https://themarioga.github.io/grid-editor/example/basic.html) |
 | [example/columns.html](example/columns.html) | The six breakpoints and the "all sizes" view, equal and auto columns, columns per row, and sections | [live](https://themarioga.github.io/grid-editor/example/columns.html) |
 | [example/custom-plugins.html](example/custom-plugins.html) | Plugins of your own: a container, and a drawer tool with a modal that saves an attribute | [live](https://themarioga.github.io/grid-editor/example/custom-plugins.html) |
-| [example/containers.html](example/containers.html) | Tabs, accordions, popups, offcanvases, carousels, cards, a navbar and a sidebar, two levels deep | [live](https://themarioga.github.io/grid-editor/example/containers.html) |
+| [example/containers.html](example/containers.html) | Tabs, accordions, popups, offcanvases, carousels, cards, a navbar, a sidebar and dropdowns, two levels deep | [live](https://themarioga.github.io/grid-editor/example/containers.html) |
 | [example/elements.html](example/elements.html) | Element level controls, including an element with no visual output | [live](https://themarioga.github.io/grid-editor/example/elements.html) |
 | [example/style.html](example/style.html) | Inline style with Bootstrap's classes as chips, and the responsive utilities, edited per breakpoint | [live](https://themarioga.github.io/grid-editor/example/style.html) |
 | [example/locale.html](example/locale.html) | The interface in Spanish, with a language switcher | [live](https://themarioga.github.io/grid-editor/example/locale.html) |
@@ -189,7 +189,7 @@ has, with the options it was made with, and warns once.
 | `createSection` | `options?` | `Element` | A section, with the sections plugin. `options`: `width` (`'fixed'`, `'fluid'` or a breakpoint), `rows` (layouts), and a placement |
 | `createElement` | `content`, `options?` | `Element` | Host markup wrapped as an element. `options`: `type`, `label` |
 | `createText` | `type?`, `options?` | `Element` | A content area for a text editor, the first one offered by default. `options`: `content`, and a placement. `null` if the editor is not loaded, or no text editor is |
-| `createContainer` | `type`, `options?` | `Element` | `'tabs'`, `'accordion'`, `'popup'`, `'offcanvas'`, `'carousel'`, `'card'`, `'navbar'` or `'sidenav'` |
+| `createContainer` | `type`, `options?` | `Element` | `'tabs'`, `'accordion'`, `'popup'`, `'offcanvas'`, `'carousel'`, `'card'`, `'navbar'`, `'sidenav'` or `'dropdown'` |
 | `addTab` | `container`, `options?` | `Element` | Appends a tab, returns its pane |
 | `addAccordionItem` | `container`, `options?` | `Element` | Appends an item, returns its body |
 | `addPane` | `container`, `options?` | `Element` | Appends a pane to a container of any type that has them - a tab, an item, a carousel slide, whose `options.interval` is its time in milliseconds - and returns it. `null`, and a warning, for a node that is not one |
@@ -1017,7 +1017,7 @@ The methods are there only when the plugin is loaded.
 
 ### Containers
 
-Tabs, accordions, popups, offcanvases, carousels, cards, navbars and sidebars. A tabs, accordion or
+Tabs, accordions, popups, offcanvases, carousels, cards, navbars, sidebars and dropdowns. A tabs, accordion or
 carousel container holds panes; a popup, an offcanvas and a card hold one region. Either way a region is an ordinary one: rows,
 columns, content areas and elements nest inside it exactly as they do at the
 top level.
@@ -1035,6 +1035,7 @@ it available:
 <script src="grid-editor/dist/plugins/grideditor.card.min.js"></script>
 <script src="grid-editor/dist/plugins/grideditor.navbar.min.js"></script>
 <script src="grid-editor/dist/plugins/grideditor.sidenav.min.js"></script>
+<script src="grid-editor/dist/plugins/grideditor.dropdown.min.js"></script>
 ```
 
 The toolbar offers a button per loaded plugin. See [docs/plugins.md](docs/plugins.md)
@@ -1117,7 +1118,8 @@ starts over the canvas. Each slide's drawer moves it a place back or on. What
 `getHtml` gives starts at the first slide, whichever one the canvas was on.
 
 A navbar and a sidebar are navigation, and are edited piece by piece: see
-[Navbars and sidebars](#navbars-and-sidebars) below. See
+[Navbars and sidebars](#navbars-and-sidebars) below. A dropdown on its own is
+edited the same way: see [Dropdowns](#dropdowns). See
 [example/containers.html](example/containers.html).
 
 #### Navbars and sidebars
@@ -1178,6 +1180,45 @@ is the page's, as it is for any markup the editor is given. A navbar with
 of its own there is no distance to travel, and a sidebar next to a column of
 content taller than it does stick. `fixed-*` and `sticky-*` are shown in their
 place while editing, so they never cover the editor.
+
+#### Dropdowns
+
+`grideditor.dropdown.js` is a Bootstrap 5.3 dropdown on its own: a button that
+opens a menu, in a column like any other block. The menu is one of two kinds,
+chosen in its settings panel: _Items_ - links, dividers, headers and texts,
+renamed where they stand and reordered by their drawers, as the dropdowns of a
+navbar are - or _Free content_, rows and columns. Changing the kind asks first,
+and what the menu held is dropped. The button can be split into an action,
+with a link of its own, and a caret; it opens down, up, right or left; the menu
+can open to the right; and it has a Bootstrap style, outlined or not, and a
+size.
+
+Nothing of Bootstrap's javascript runs on the canvas while editing: the menu is
+shown open, below the buttons whichever the direction, with a tool to fold it
+away, and a click on a link goes nowhere. With the preview button pressed the
+toggle works. A dropdown is not put inside the free content of another, nor a
+navbar or a sidebar: Bootstrap has no menus inside menus. Load it from the same
+version of grid-editor as the navbar and sidenav plugins, in any order.
+
+__`dropdown`:__ The options of the dropdowns made new: `label` (the button's
+text; the interface's `Dropdown`), `menu` (`'items'` or `'content'`), `style`
+(`'secondary'`, `'primary'`, `'success'`, `'danger'`, `'warning'`, `'info'`,
+`'light'`, `'dark'` or `'link'`), `outline` (`false`; `link` has none), `size`
+(`null`, `'sm'` or `'lg'`), `direction` (`'down'`, `'up'`, `'end'` or `'start'`),
+`menu_end` (`false`) and `split` (`false`), and `browse`, the host's file
+browser of the navbar and sidenav settings, for the links. `createContainer`
+takes the same options, which win over the setting. A value a key does not take
+is warned about and its default used.
+
+```javascript
+new GridEditor('#myGrid', { dropdown: { style: 'primary', size: 'sm' } });
+ge.createContainer('dropdown', { label: 'Actions', split: true, direction: 'end' });
+ge.createContainer('dropdown', { menu: 'content', label: 'Filters' });
+```
+
+A link's `href` is written as it is typed, as in the navbar. A button's text and
+the toggles are edited in place, and `getHtml` gives the markup of Bootstrap's
+documentation, with nothing of the editor in it.
 
 ### Localization
 

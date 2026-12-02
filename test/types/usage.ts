@@ -129,6 +129,14 @@ ge.createContainer('offcanvas', { title: 'Menu', trigger: false, trigger_label: 
 new GridEditor('#other', { offcanvas: { placement: 'top', backdrop: false, responsive: null } });
 ge.createContainer('navbar', { brand: 'ACME', expand: 'md', collapse: 'offcanvas', offcanvas_placement: 'start', bg: 'dark', theme: 'dark', position: 'fixed-top', width: 'fixed' });
 ge.createContainer('sidenav', { brand: false, width: '20rem', style: 'plain', full_height: true, responsive: 'lg', trigger_label: 'Index' });
+ge.createContainer('dropdown', { label: 'Actions', menu: 'content', style: 'link', outline: false, size: 'lg', direction: 'start', menu_end: true, split: true });
+new GridEditor('#menu', {
+    dropdown: { style: 'primary', size: null, split: true, browse: function(done, field) { done(field.value); } },
+});
+// @ts-expect-error a dropdown opens down, up, end or start
+new GridEditor('#menu', { dropdown: { direction: 'diagonal' } });
+// @ts-expect-error a size is sm, lg or null
+new GridEditor('#menu', { dropdown: { size: 'xl' } });
 new GridEditor('#nav', {
     navbar: { expand: false, collapse: false, browse: function(done, field) { done(field.property === 'src' ? '/logo.svg' : field.value); } },
     sidenav: { bg: null, browse: function() { return Promise.resolve('/page'); } },

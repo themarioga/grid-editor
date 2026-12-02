@@ -1,7 +1,7 @@
 Writing a plugin
 ================
 
-Tabs, accordions, popups, offcanvases, carousels, cards, navbars, sidebars and the element level controls are not built
+Tabs, accordions, popups, offcanvases, carousels, cards, navbars, sidebars, dropdowns and the element level controls are not built
 into grid-editor: each is a file you load beside it, and loading the file is
 what turns the feature on. `grideditor.card.js` is the shortest of them, and
 the one to read first if you are about to write your own.
@@ -14,6 +14,7 @@ the one to read first if you are about to write your own.
 <script src="dist/plugins/grideditor.card.min.js"></script>
 <script src="dist/plugins/grideditor.navbar.min.js"></script>
 <script src="dist/plugins/grideditor.sidenav.min.js"></script>
+<script src="dist/plugins/grideditor.dropdown.min.js"></script>
 <script src="dist/plugins/grideditor.elements.min.js"></script>
 ```
 
@@ -509,7 +510,7 @@ rather than remembering anything about it.
   kind the plugin made up with, or null. It is asked where the panel would
   otherwise show the kind as it is - after a container's `labelKey` and its
   panes' `paneLabelKey`, and the core's own kinds - and the first plugin that
-  answers wins. The navbar and sidenav plugins' `nav` feature uses it for
+  answers wins. The `nav` feature the navbar, sidenav and dropdown plugins share uses it for
   the kinds of their pieces.
 
 The core's own lists and the plugins' are taken down together: every list made

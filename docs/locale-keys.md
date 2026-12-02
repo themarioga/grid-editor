@@ -105,7 +105,7 @@ title. `{kind}` is one of the `panel.kind_*` keys, or a container's own label.
 container.*
 -----------
 
-The containers: tabs, accordions, popups, offcanvases, carousels, cards, navbars and sidebars, and the panes and pieces inside them.
+The containers: tabs, accordions, popups, offcanvases, carousels, cards, navbars, sidebars and dropdowns, and the panes and pieces inside them.
 
 | Key | English | Where |
 | --- | --- | --- |
@@ -280,6 +280,29 @@ The containers: tabs, accordions, popups, offcanvases, carousels, cards, navbars
 | `tool.unfold_nav_menu` | Unfold this menu | Dropdown drawer, the same tool once the menu is folded away |
 | `container.nav_browse` | Browse… | Title of the button that opens the host's file browser |
 | `tool.delete_nav_piece` | Delete | Delete tool of a piece of a navbar or a sidebar |
+| `container.add_dropdown` | Dropdown | Toolbar button that adds a dropdown on its own |
+| `container.dropdown_label` | Dropdown | Text of the button of a new dropdown, and what an emptied one goes back to |
+| `container.dropdown_toggle` | Toggle Dropdown | Hidden text of the caret of a split dropdown, for screen readers, written in the interface's language when the button is made |
+| `container.dropdown_section` | Dropdown | Heading of a dropdown's section of its settings panel |
+| `container.dropdown_menu` | Menu | Its select: what the menu holds |
+| `container.dropdown_menu_items` | Items | Its choice for a menu of links, dividers, headers and texts |
+| `container.dropdown_menu_content` | Free content | Its choice for a menu of rows and columns |
+| `container.dropdown_style` | Style | Its select for the button's Bootstrap style |
+| `container.dropdown_outline` | Outline | Its checkbox for the outline version of the style |
+| `container.dropdown_size` | Size | Its select for the button's size |
+| `container.dropdown_size_sm` | Small | Its choice for `btn-sm` |
+| `container.dropdown_size_default` | Normal | Its choice for no size class |
+| `container.dropdown_size_lg` | Large | Its choice for `btn-lg` |
+| `container.dropdown_direction` | Direction | Its select for the side the menu opens to |
+| `container.dropdown_down` | Down | Its choice for `dropdown` |
+| `container.dropdown_up` | Up | Its choice for `dropup` |
+| `container.dropdown_end` | Right | Its choice for `dropend` |
+| `container.dropdown_start` | Left | Its choice for `dropstart` |
+| `container.dropdown_menu_end` | Menu on the right | Its checkbox for `dropdown-menu-end` |
+| `container.dropdown_split` | Split button | Its checkbox for a button with an action and a caret |
+| `container.dropdown_split_href` | Main button link | Its field for the address of the action of a split button |
+| `container.dropdown_split_new_tab` | Open in a new tab | Its checkbox for the action of a split button |
+| `confirm.dropdown_change_menu` | Change the menu? What it has now is removed. | Asked before a dropdown's menu is changed from items to free content, or back |
 
 
 section.*

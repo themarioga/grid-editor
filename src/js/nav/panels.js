@@ -119,69 +119,80 @@ function alignOf(node) {
     return dom.hasClass(node, 'ms-auto') ? 'end' : dom.hasClass(node, 'mx-auto') ? 'center' : 'after';
 }
 
+function settingsOf(ge, container) {
+    return ge.settings[pieces.typeOf(container)] || {};
+}
+
+/**
+ * A URL field, with the host's file browser beside it when it gave one. `context`
+ * says the editor is gone, and `kept` is the list of sections to fill again.
+ */
+export function urlFieldFor(ge, context, kept, container, node, property, name, label, read, write, browseNode) {
+    var field = textControl(write);
+    var holder = dom.element('div', { 'class': 'input-group input-group-sm' });
+
+    holder.appendChild(field.control);
+
+    var button = browseButton(ge, context, settingsOf(ge, container).browse, browseNode || node, property, read, function(url) {
+        write(url);
+        kept.render();
+    });
+    if (button) { holder.appendChild(button); }
+
+    return {
+        row: fieldRow(name, label, holder, field.id),
+        render: function() { field.control.value = read(); },
+    };
+}
+
+export function linkFieldsFor(ge, context, kept, container, node, anchor, fields) {
+    fields.push(urlFieldFor(ge, context, kept, container, node, 'href', 'href', ge.t('container.nav_href'),
+        function() { return anchor.getAttribute('href') || ''; },
+        function(value) { anchor.setAttribute('href', value); }, anchor));
+
+    var active = checkControl(ge.t('container.nav_active'), function(on) {
+        setActive(container, anchor, on);
+        kept.render();
+    });
+    var disabled = checkControl(ge.t('container.nav_disabled'), function(on) {
+        dom.toggleClass(anchor, 'disabled', on);
+        if (on) {
+            anchor.setAttribute('aria-disabled', 'true');
+        } else {
+            anchor.removeAttribute('aria-disabled');
+            dom.dropEmptyClass(anchor);
+        }
+    });
+    var tab = checkControl(ge.t('container.nav_new_tab'), function(on) {
+        if (on) {
+            anchor.setAttribute('target', '_blank');
+            anchor.setAttribute('rel', 'noopener');
+        } else {
+            anchor.removeAttribute('target');
+            anchor.removeAttribute('rel');
+        }
+    });
+
+    active.box.setAttribute('data-ge-nav-option', 'active');
+    disabled.box.setAttribute('data-ge-nav-option', 'disabled');
+    tab.box.setAttribute('data-ge-nav-option', 'new_tab');
+
+    fields.push({ row: active.box, render: function() { active.input.checked = dom.hasClass(anchor, 'active'); } });
+    fields.push({ row: disabled.box, render: function() { disabled.input.checked = dom.hasClass(anchor, 'disabled'); } });
+    fields.push({ row: tab.box, render: function() { tab.input.checked = anchor.getAttribute('target') === '_blank'; } });
+}
+
 /** The panels of the pieces of a navbar and a sidenav, for one editor. */
 export function createPanels(ge, loaded) {
     var kept = sectionsOf();
     var context = { destroyed: false };
 
-    function settingsOf(container) {
-        return ge.settings[pieces.typeOf(container)] || {};
-    }
-
-    /** A URL field, with the host's file browser beside it when it gave one. */
     function urlField(container, node, property, name, label, read, write, browseNode) {
-        var field = textControl(write);
-        var holder = dom.element('div', { 'class': 'input-group input-group-sm' });
-
-        holder.appendChild(field.control);
-
-        var button = browseButton(ge, context, settingsOf(container).browse, browseNode || node, property, read, function(url) {
-            write(url);
-            kept.render();
-        });
-        if (button) { holder.appendChild(button); }
-
-        return {
-            row: fieldRow(name, label, holder, field.id),
-            render: function() { field.control.value = read(); },
-        };
+        return urlFieldFor(ge, context, kept, container, node, property, name, label, read, write, browseNode);
     }
 
     function linkFields(container, node, anchor, fields) {
-        fields.push(urlField(container, node, 'href', 'href', ge.t('container.nav_href'),
-            function() { return anchor.getAttribute('href') || ''; },
-            function(value) { anchor.setAttribute('href', value); }, anchor));
-
-        var active = checkControl(ge.t('container.nav_active'), function(on) {
-            setActive(container, anchor, on);
-            kept.render();
-        });
-        var disabled = checkControl(ge.t('container.nav_disabled'), function(on) {
-            dom.toggleClass(anchor, 'disabled', on);
-            if (on) {
-                anchor.setAttribute('aria-disabled', 'true');
-            } else {
-                anchor.removeAttribute('aria-disabled');
-                dom.dropEmptyClass(anchor);
-            }
-        });
-        var tab = checkControl(ge.t('container.nav_new_tab'), function(on) {
-            if (on) {
-                anchor.setAttribute('target', '_blank');
-                anchor.setAttribute('rel', 'noopener');
-            } else {
-                anchor.removeAttribute('target');
-                anchor.removeAttribute('rel');
-            }
-        });
-
-        active.box.setAttribute('data-ge-nav-option', 'active');
-        disabled.box.setAttribute('data-ge-nav-option', 'disabled');
-        tab.box.setAttribute('data-ge-nav-option', 'new_tab');
-
-        fields.push({ row: active.box, render: function() { active.input.checked = dom.hasClass(anchor, 'active'); } });
-        fields.push({ row: disabled.box, render: function() { disabled.input.checked = dom.hasClass(anchor, 'disabled'); } });
-        fields.push({ row: tab.box, render: function() { tab.input.checked = anchor.getAttribute('target') === '_blank'; } });
+        linkFieldsFor(ge, context, kept, container, node, anchor, fields);
     }
 
     function dropdownFields(container, node, fields) {

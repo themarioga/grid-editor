@@ -1578,6 +1578,23 @@ async function navTests(t) {
         sidenav.count === 2 && sidenav.first.id !== sidenav.second.id && sidenav.second.href === '#' + sidenav.second.id &&
         sidenav.second.controls === sidenav.second.id && sidenav.first.href === '#' + sidenav.first.id, sidenav);
 
+    var dropdown = await page.eval(NAV_START.replace("'navbar', 'sidenav']", "'navbar', 'sidenav', 'dropdown']") + `
+        const made = ge.createContainer('dropdown', { appendTo: document.querySelector('#firstcol'), style: 'success', size: 'sm', split: true, menu_end: true, label: 'Go' });
+        made.querySelector('ul.dropdown-menu > li .ge-pane-label').textContent = 'Edit';
+        clickAll(toolOf(made, 'ge-copy'));
+        clickAll(toolOf(document.querySelector('#secondcol'), 'ge-paste'));
+        const html = new DOMParser().parseFromString(ge.getHtml({ keepEditing: true }), 'text/html');
+        const both = Array.from(html.querySelectorAll('[data-ge-container="dropdown"]'));
+        return {
+            count: both.length, same: both.length === 2 && both[0].outerHTML === both[1].outerHTML,
+            ids: both.reduce(function(sum, box) { return sum + box.querySelectorAll('[id]').length; }, 0),
+            text: both.map(function(box) { return box.querySelector('.dropdown-item').textContent; }).join(),
+            unique: ` + IDS_UNIQUE + `,
+        };
+    `);
+    t.check('AC-45 a pasted dropdown is a copy with the same options and items as the one copied, and no id in either',
+        dropdown.count === 2 && dropdown.same && dropdown.ids === 0 && dropdown.text === 'Edit,Edit' && dropdown.unique, dropdown);
+
     var intoZone = await page.eval(NAV_START + `
         ge.createContainer('navbar', { appendTo: document.querySelector('#firstcol') });
         window.zone();

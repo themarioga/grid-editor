@@ -681,6 +681,9 @@ html.ge-sidebar-open {
        the part that folds is open and so are the menus, and nothing of
        Bootstrap's javascript is involved: what it would open on a click is
        rendered open here. */
+  /* A dropdown on its own: its menu is open, in its place and below the
+       buttons whichever the direction, since a menu beside them would cover
+       what is next to it. The free content of a menu is a region of rows. */
   /* The part of a navbar that folds is shown open, whichever the window.
        Expanded, Bootstrap's own rules, which are !important, win */
   /* A sidenav that becomes an offcanvas: the button and the panel both
@@ -1302,85 +1305,114 @@ html.ge-sidebar-open {
   display: block;
 }
 .ge-canvas.ge-editing [data-ge-container="navbar"],
-.ge-canvas.ge-editing [data-ge-container="sidenav"] {
+.ge-canvas.ge-editing [data-ge-container="sidenav"],
+.ge-canvas.ge-editing [data-ge-container="dropdown"] {
   /* Rows and columns in a free zone are an ordinary region */
   /* A menu is shown open, in its place, and folded away with its tool */
 }
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-link,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-link,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-link,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-dropdown,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-menu-item,
-.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item {
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-menu-item {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
 }
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-link > a,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-link > a,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-link > a,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > a,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > a,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-dropdown > a,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-menu-item > a,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item > a,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-menu-item > a,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-link > h6,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-link > h6,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-link > h6,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > h6,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > h6,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-dropdown > h6,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-menu-item > h6,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item > h6,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-menu-item > h6,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-link > span,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-link > span,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-link > span,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > span,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > span,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-dropdown > span,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-menu-item > span,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item > span,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-menu-item > span,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-link > hr,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-link > hr,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-link > hr,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > hr,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > hr,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-dropdown > hr,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-menu-item > hr,
-.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item > hr {
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item > hr,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-menu-item > hr {
   flex: 1 1 auto;
 }
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-link > .dropdown-menu,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-link > .dropdown-menu,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-link > .dropdown-menu,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > .dropdown-menu,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > .dropdown-menu,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-dropdown > .dropdown-menu,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-menu-item > .dropdown-menu,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item > .dropdown-menu,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-menu-item > .dropdown-menu,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-link > .collapse,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-link > .collapse,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-link > .collapse,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > .collapse,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > .collapse,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-dropdown > .collapse,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-menu-item > .collapse,
-.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item > .collapse {
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-menu-item > .collapse,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-menu-item > .collapse {
   flex: 0 0 100%;
 }
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-text,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-text,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-text,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-brand,
-.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-brand {
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-brand,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-brand {
   align-items: center;
 }
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-text > .ge-pane-drawer,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-text > .ge-pane-drawer,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-text > .ge-pane-drawer,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-brand > .ge-pane-drawer,
-.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-brand > .ge-pane-drawer {
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-brand > .ge-pane-drawer,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-brand > .ge-pane-drawer {
   margin-right: 4px;
 }
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-text,
-.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-text {
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-text,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-text {
   display: inline-flex;
 }
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-zone,
-.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-zone {
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-zone,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-zone {
   min-width: 10rem;
   padding: 5px;
   outline: 1px dashed #1D8A5E;
   outline-offset: -2px;
 }
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > .dropdown-menu,
-.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > .dropdown-menu {
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > .dropdown-menu,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-dropdown > .dropdown-menu {
   display: block;
   position: static;
   float: none;
@@ -1388,13 +1420,43 @@ html.ge-sidebar-open {
   margin: 0;
 }
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > .collapse,
-.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > .collapse {
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > .collapse,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-dropdown > .collapse {
   display: block;
 }
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown.ge-nav-folded > .dropdown-menu,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown.ge-nav-folded > .dropdown-menu,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-dropdown.ge-nav-folded > .dropdown-menu,
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown.ge-nav-folded > .collapse,
-.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown.ge-nav-folded > .collapse {
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown.ge-nav-folded > .collapse,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-dropdown.ge-nav-folded > .collapse {
+  display: none;
+}
+.ge-canvas.ge-editing [data-ge-container="dropdown"] {
+  /* The buttons side by side and the menu under both, as wide as they are or as it needs */
+}
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .btn-group {
+  display: inline-grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: start;
+}
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .btn-group > .dropdown-menu {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .dropdown-menu {
+  display: block;
+  position: static;
+  float: none;
+  transform: none;
+  margin: 2px 0 0;
+}
+.ge-canvas.ge-editing [data-ge-container="dropdown"] div.dropdown-menu {
+  min-width: 10rem;
+  outline: 1px dashed #1D8A5E;
+  outline-offset: -2px;
+}
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-folded .dropdown-menu {
   display: none;
 }
 .ge-canvas.ge-editing [data-ge-container="navbar"] {

@@ -27,6 +27,7 @@
     <script src="../dist/plugins/grideditor.carousel.min.js"></script>
     <script src="../dist/plugins/grideditor.navbar.min.js"></script>
     <script src="../dist/plugins/grideditor.sidenav.min.js"></script>
+    <script src="../dist/plugins/grideditor.dropdown.min.js"></script>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -126,7 +127,9 @@
                     between them, and the gear has a Carousel section for
                     fade, autoplay and the rest of Bootstrap's options, and a
                     slide&rsquo;s own gear has its interval. The navbar and the
-                    sidebar after it are edited piece by piece, each with a drawer.
+                    sidebar after it are edited piece by piece, each with a drawer,
+                    and so are the two dropdowns at the end: one with a menu of
+                    items, and a split one whose menu holds rows and columns.
                 </p>
                 <button class="btn btn-sm btn-secondary" id="output" type="button">Show the html this produces</button>
                 <button class="btn btn-sm btn-primary" id="authored" type="button">Open that html as a real page</button>
@@ -424,6 +427,37 @@
                 </div>
                 <div class="col-lg-8">
                     <div class="ge-content" data-ge-content-type="tinymce"><p>The sidebar is a column of its own here, with content next to it.</p></div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-4">
+                    <div data-ge-container="dropdown">
+                        <div class="dropdown">
+                            <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Actions</button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#">Edit</a></li>
+                                <li><a class="dropdown-item" href="#">Duplicate</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><h6 class="dropdown-header">Danger</h6></li>
+                                <li><a class="dropdown-item" href="#">Delete</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div data-ge-container="dropdown">
+                        <div class="btn-group">
+                            <a class="btn btn-outline-success" href="#">Filters</a>
+                            <button class="btn btn-outline-success dropdown-toggle dropdown-toggle-split" type="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="visually-hidden">Toggle Dropdown</span></button>
+                            <div class="dropdown-menu p-3">
+                                <div class="row">
+                                    <div class="col-md-6"><div class="ge-content" data-ge-content-type="tinymce"><p>A menu can hold rows and columns.</p></div></div>
+                                    <div class="col-md-6"><div class="ge-content" data-ge-content-type="tinymce"><p>Each one is an ordinary region.</p></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 

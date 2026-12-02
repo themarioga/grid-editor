@@ -7,6 +7,7 @@ import * as dom from '../dom.js';
 import * as pieces from './pieces.js';
 import * as markup from './markup.js';
 import * as convert from './convert.js';
+import * as dropdown from './dropdown.js';
 
 var wired = new WeakSet();
 
@@ -100,9 +101,39 @@ function add(ge, node, kind, holder) {
     return ge.place(node, kind, { appendTo: holder, source: 'tool' });
 }
 
-/** The tool of the container's drawer: add a list, a text or a free zone. */
+/** What a menu takes: a link, a divider, a header and a text, each made for the kind of menu it is in. */
+function itemChoices(ge, holder, context) {
+    var addItem = function(itemType) {
+        add(ge, markup.menuItem(ge, itemType, context), 'nav-menu-item', holder);
+    };
+
+    return [
+        choice(ge.t('container.nav_menu_link'), function() { addItem('link'); }),
+        choice(ge.t('container.nav_menu_divider'), function() { addItem('divider'); }),
+        choice(ge.t('container.nav_menu_header'), function() { addItem('header'); }),
+        choice(ge.t('container.nav_text'), function() { addItem('text'); }),
+    ];
+}
+
+/** The tool of the container's drawer: add a list, a text or a free zone; to a dropdown, an item. */
 export function containerTools(ge, drawer, container) {
     var type = pieces.typeOf(container);
+
+    if (type === 'dropdown') {
+        var addButton = pickerTool(ge, drawer, ge.t('tool.add_nav_menu_item'), function() {
+            var menu = pieces.dropdownMenuOf(container);
+
+            return menu && !pieces.isContentMenu(menu) ? itemChoices(ge, menu, 'menu') : [];
+        });
+
+        // The core marks a container before it makes its drawer, so this is where a menu of free content is first known
+        var held = pieces.dropdownMenuOf(container);
+        if (held && pieces.isContentMenu(held)) { addButton.style.display = 'none'; }
+
+        foldTool(ge, drawer, function() { return pieces.dropdownOf(container); });
+
+        return;
+    }
 
     pickerTool(ge, drawer, ge.t('tool.add_nav_piece'), function() {
         var holder = pieces.holderOf(container);
@@ -141,28 +172,21 @@ function addsOf(ge, node, kind, container) {
 
     if (kind !== 'nav-dropdown') { return null; }
 
-    var addItem = function(itemType) {
-        add(ge, markup.menuItem(ge, itemType, pieces.isSubmenu(node) ? 'submenu' : 'menu'), 'nav-menu-item', pieces.menuOf(node));
-    };
-
     return {
         title: ge.t('tool.add_nav_menu_item'),
-        choices: function() {
-            return [
-                choice(ge.t('container.nav_menu_link'), function() { addItem('link'); }),
-                choice(ge.t('container.nav_menu_divider'), function() { addItem('divider'); }),
-                choice(ge.t('container.nav_menu_header'), function() { addItem('header'); }),
-                choice(ge.t('container.nav_text'), function() { addItem('text'); }),
-            ];
-        },
+        choices: function() { return itemChoices(ge, pieces.menuOf(node), pieces.isSubmenu(node) ? 'submenu' : 'menu'); },
     };
 }
 
+/** Fold a menu away while editing: `node` is the node that folds, or a function that says which when asked. */
 function foldTool(ge, drawer, node) {
     var tool = ge.createTool(drawer, ge.t('tool.fold_nav_menu'), 'ge-nav-fold', 'bi bi-chevron-bar-contract', function(e) {
         if (e) { e.preventDefault(); }
 
-        var folded = dom.toggleClass(node, 'ge-nav-folded').classList.contains('ge-nav-folded');
+        var target = typeof node === 'function' ? node() : node;
+        if (!target) { return; }
+
+        var folded = dom.toggleClass(target, 'ge-nav-folded').classList.contains('ge-nav-folded');
         tool.setAttribute('title', folded ? ge.t('tool.unfold_nav_menu') : ge.t('tool.fold_nav_menu'));
     });
 
@@ -212,6 +236,14 @@ export function markContainer(ge, container, loaded) {
         if (adds) { pickerTool(ge, drawer, adds.title, adds.choices); }
         if (kind === 'nav-dropdown') { foldTool(ge, drawer, node); }
     });
+
+    if (type === 'dropdown') {
+        var button = dropdown.mainOf(container) || dropdown.toggleOf(container);
+
+        if (button) { editInPlace(ge, button, function() { return ge.t('container.dropdown_label'); }); }
+
+        return;
+    }
 
     // The titles of the offcanvas a container has, and the sidenav's button
     var offcanvas = type === 'navbar' ? pieces.offcanvasOf(container) : pieces.panelOf(container);
