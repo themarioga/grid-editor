@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [9.4.0] - 2026-12-02
+
 ### Added
 - **Dropdown** (`grideditor.dropdown.js`), a container plugin: a Bootstrap 5.3
   dropdown on its own, in a column. Its menu is a list of items - links,
