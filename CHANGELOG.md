@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [9.4.2] - 2026-12-02
+
+### Fixed
+- A navbar's or a sidebar's list is a box of its own while editing, a soft
+  background and a thin outline, so its drawer - at the list's start, often
+  next to the brand - reads as the list's and not as the brand's. Held over
+  the drawer, the box darkens to say what will move.
+
 ## [9.4.1] - 2026-12-02
 
 ### Fixed

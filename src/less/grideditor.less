@@ -1416,6 +1416,21 @@ html.ge-sidebar-open {
             outline-offset: -2px;
         }
 
+        /* A list is a box of its own, so its drawer - at its start, above or
+           beside its first link - reads as the list's and not as the brand's
+           or a link's. Held over its drawer, the box says what will move */
+        .ge-nav-list {
+            border-radius: 4px;
+            background: fade(@containerColor, 5%);
+            outline: 1px solid fade(@containerColor, 35%);
+            outline-offset: -1px;
+
+            &:has(> .ge-tools-drawer:hover) {
+                background: fade(@containerColor, 12%);
+                outline-color: @containerColor;
+            }
+        }
+
         /* A menu is shown open, in its place, and folded away with its tool */
         .ge-nav-dropdown > .dropdown-menu {
             display: block;

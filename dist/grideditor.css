@@ -1352,6 +1352,9 @@ html.ge-sidebar-open {
 .ge-canvas.ge-editing [data-ge-container="sidenav"],
 .ge-canvas.ge-editing [data-ge-container="dropdown"] {
   /* Rows and columns in a free zone are an ordinary region */
+  /* A list is a box of its own, so its drawer - at its start, above or
+           beside its first link - reads as the list's and not as the brand's
+           or a link's. Held over its drawer, the box says what will move */
   /* A menu is shown open, in its place, and folded away with its tool */
 }
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-link,
@@ -1453,6 +1456,20 @@ html.ge-sidebar-open {
   padding: 5px;
   outline: 1px dashed #1D8A5E;
   outline-offset: -2px;
+}
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-list,
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-list,
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-list {
+  border-radius: 4px;
+  background: rgba(29, 138, 94, 0.05);
+  outline: 1px solid rgba(29, 138, 94, 0.35);
+  outline-offset: -1px;
+}
+.ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-list:has(> .ge-tools-drawer:hover),
+.ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-list:has(> .ge-tools-drawer:hover),
+.ge-canvas.ge-editing [data-ge-container="dropdown"] .ge-nav-list:has(> .ge-tools-drawer:hover) {
+  background: rgba(29, 138, 94, 0.12);
+  outline-color: #1D8A5E;
 }
 .ge-canvas.ge-editing [data-ge-container="navbar"] .ge-nav-dropdown > .dropdown-menu,
 .ge-canvas.ge-editing [data-ge-container="sidenav"] .ge-nav-dropdown > .dropdown-menu,
