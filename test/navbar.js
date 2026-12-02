@@ -726,8 +726,10 @@ async function pieceTests(t, page) {
         gear(piece);
         return { tools: kids(drawer, 'a').map(function(tool) { return tool.className; }), title: one('.ge-settings-title').textContent };
     `);
-    t.check('AC-88 the brand\'s drawer has only the gear, and its panel is titled Brand',
-        brand.tools.length === 1 && /ge-settings/.test(brand.tools[0]) && /Brand/.test(brand.title), brand);
+    // navbar-brand-position D-B4: a navbar's brand is a piece that moves and is deleted
+    t.check('AC-88 (rev) the brand\'s drawer has move, gear and delete, and its panel is titled Brand',
+        brand.tools.length === 3 && /ge-move/.test(brand.tools[0]) && /ge-settings/.test(brand.tools[1]) &&
+        /ge-delete-pane/.test(brand.tools[2]) && /Brand/.test(brand.title), brand);
 
     var titles = await page.eval(`
         start();
@@ -1447,6 +1449,8 @@ async function zoneTests(t, page) {
 }
 
 module.exports = {
+    HELPERS: HELPERS,
+    FIXTURE: FIXTURE,
     name: 'navbar',
     description: 'the navbar plugin: markup, options, canvas, pieces, panels and moves',
     run: async function(t) {

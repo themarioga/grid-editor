@@ -17,13 +17,18 @@
  * Bootstrap's javascript.
  *
  *   new GridEditor('#myGrid', { navbar: { expand: 'md', browse: function(done, field) { … } } });
- *   ge.createContainer('navbar', { brand: 'ACME', collapse: 'offcanvas' });
+ *   ge.createContainer('navbar', { brand: 'ACME', collapse: 'offcanvas', brand_mobile: 'center' });
+ *
+ * The brand is a piece like the others: it is dragged among the lists, texts
+ * and free zones, and its panel says where it stands from the breakpoint up
+ * and what it does while the navbar is folded (nav/brand.js).
  */
 import { GridEditor } from '../grideditor.js';
 import * as dom from '../dom.js';
 import { EN, BACKGROUND_CHOICES, POSITION_CHOICES } from '../nav/locale.js';
 import * as pieces from '../nav/pieces.js';
 import * as markup from '../nav/markup.js';
+import * as brands from '../nav/brand.js';
 import { registerNav } from '../nav/feature.js';
 import { containerBase } from '../nav/canvas.js';
 import { fieldRow, selectControl, checkControl, sectionsOf } from '../nav/panels.js';
@@ -46,12 +51,14 @@ var DEFAULTS = {
     theme: null,
     position: null,
     width: 'fluid',
+    brand_mobile: 'left',
 };
 
 GridEditor.containers.navbar = function(ge) {
     var base = containerBase(ge, 'navbar');
     var baseMark = base.mark;
     var baseUnmark = base.unmark;
+    var baseAfterMove = base.afterPaneMove;
     var BREAKPOINTS = ge.breakpoints.filter(function(key) { return key !== 'xs'; });
     var sections = sectionsOf();
 
@@ -63,6 +70,7 @@ GridEditor.containers.navbar = function(ge) {
         theme: [null, 'light', 'dark'],
         position: [null].concat(POSITIONS),
         width: ['fluid', 'fixed'].concat(BREAKPOINTS),
+        brand_mobile: brands.MODES,
     };
 
     /**
@@ -120,7 +128,7 @@ GridEditor.containers.navbar = function(ge) {
         var position = POSITIONS.filter(function(name) { return dom.hasClass(container, name); })[0];
 
         return {
-            brand: !!dom.child(wrap, '.navbar-brand'),
+            brand: brands.all(container).length > 0,
             expand: expand,
             collapse: dom.child(wrap, '.navbar-collapse') ? 'collapse' : offcanvas ? 'offcanvas' : false,
             offcanvas_placement: offcanvas && dom.hasClass(offcanvas, 'offcanvas-start') ? 'start' : (offcanvas ? 'end' : null),
@@ -132,7 +140,7 @@ GridEditor.containers.navbar = function(ge) {
     }
 
     function togglerOf(container) {
-        return dom.child(pieces.wrapOf(container), '.navbar-toggler');
+        return brands.togglerOf(container);
     }
 
     function makeToggler(id, offcanvas) {
@@ -184,19 +192,23 @@ GridEditor.containers.navbar = function(ge) {
         var from = read(container).collapse;
         if (from === to) { return; }
 
+        // The brand goes with the pieces, where it stands among them, and is set out again after
+        var kept = brands.lift(container);
         var area = pieces.areaOf(container);
         var toggler = togglerOf(container);
         var old = area === wrap ? null : (dom.child(wrap, '.navbar-collapse') || dom.child(wrap, '.offcanvas'));
         var id = old && old.id ? old.id : ge.containerId('navbar');
         var kids = dom.children(area).filter(function(node) {
-            return !dom.is(node, '.navbar-brand, .navbar-toggler') && !(area === wrap && node === old);
+            return !dom.is(node, '.navbar-toggler') && !(area === wrap && node === old) &&
+                !(area === wrap && dom.is(node, '.navbar-brand') && !kept);
         });
 
         if (toggler) { toggler.remove(); }
         if (old) { old.remove(); }
 
-        var brand = dom.child(wrap, '.navbar-brand');
-        var after = brand ? brand.nextSibling : wrap.firstChild;
+        // The host's own brands beside the toggler stay before it
+        var hosts = kept ? [] : dom.children(wrap, '.navbar-brand');
+        var after = hosts.length ? hosts[hosts.length - 1].nextSibling : wrap.firstChild;
         var target = wrap;
 
         if (to !== false) {
@@ -210,6 +222,7 @@ GridEditor.containers.navbar = function(ge) {
         }
 
         kids.forEach(function(node) { target.appendChild(node); });
+        brands.settle(ge, container, kept);
 
         if (mark) {
             baseMark(container);
@@ -218,17 +231,14 @@ GridEditor.containers.navbar = function(ge) {
         }
     }
 
-    function setBrand(container, on) {
-        var wrap = pieces.wrapOf(container);
-        var brand = dom.child(wrap, '.navbar-brand');
-
+    /** The brand gone, every copy of it; or one at the start, in `mode` or the default one. */
+    function setBrand(container, on, mode) {
         if (!on) {
-            if (brand) { brand.remove(); }
+            brands.removeAll(container);
             return;
         }
-        if (brand) { return; }
 
-        wrap.insertBefore(dom.element('a', { 'class': 'navbar-brand', href: '#' }, ge.t('container.navbar_brand')), wrap.firstChild);
+        brands.add(ge, container, typeof on === 'string' ? on : ge.t('container.navbar_brand'), mode);
     }
 
     function write(container, key, value, options) {
@@ -236,9 +246,13 @@ GridEditor.containers.navbar = function(ge) {
         var wrap = pieces.wrapOf(container);
 
         if (key === 'expand') {
+            var kept = brands.lift(container);
+
             Array.prototype.filter.call(nav.classList, function(name) { return /^navbar-expand/.test(name); })
                 .forEach(function(name) { nav.classList.remove(name); });
             if (value !== false) { dom.addClass(nav, 'navbar-expand' + (value === true ? '' : infix(value))); }
+
+            brands.settle(ge, container, kept);
         }
 
         if (key === 'bg') {
@@ -276,7 +290,7 @@ GridEditor.containers.navbar = function(ge) {
             setCollapse(container, value, (options && options.placement) || placementOf(), !!(options && options.mark));
         }
 
-        if (key === 'brand') { setBrand(container, value); }
+        if (key === 'brand') { setBrand(container, value, options && options.mode); }
     }
 
     /** The side a navbar that folds into an offcanvas gets: the setting's, or the end. */
@@ -410,8 +424,6 @@ GridEditor.containers.navbar = function(ge) {
             var wrap = nav.appendChild(dom.element('div', { 'class': 'container-fluid' }));
 
             var brand = brandOf(options);
-            if (brand !== false) { wrap.appendChild(dom.element('a', { 'class': 'navbar-brand', href: '#' }, brand)); }
-
             var list = wrap.appendChild(markup.list(ge, 'navbar', true, 2));
             list.appendChild(markup.dropdown(ge));
 
@@ -424,6 +436,9 @@ GridEditor.containers.navbar = function(ge) {
 
             write(container, 'collapse', collapse, { placement: placement });
 
+            // Last, so it is written in the shape the navbar's folding calls for
+            if (brand !== false) { setBrand(container, brand, chosen(options, 'brand_mobile')); }
+
             return container;
         },
 
@@ -434,7 +449,23 @@ GridEditor.containers.navbar = function(ge) {
 
         unmark: function(container) {
             baseUnmark(container);
+            // The page gets the brand's mirror the same as the brand, whatever was edited last
+            brands.syncPair(container);
             container.removeAttribute(LAYOUT_ATTR);
+        },
+
+        /**
+         * A brand dropped: set out again for where it landed, in the mode it
+         * had - which a single brand dragged into the area no longer shows.
+         */
+        afterPaneMove: function(container, node, from) {
+            if (dom.is(node, '.navbar-brand')) {
+                var kept = brands.lift(container, brands.rememberedMode(container));
+
+                brands.settle(ge, container, kept);
+            }
+
+            baseAfterMove(container, node, from);
         },
 
         panelSection: function(node, kind) {

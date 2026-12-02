@@ -1146,17 +1146,31 @@ it is expanded; `'lg'`), `collapse` (`'collapse'`, `'offcanvas'` or `false` for
 a navbar that does not fold; `'collapse'`), `offcanvas_placement` (`'start'` or
 `'end'`; `'end'`), `bg` (`'body-tertiary'`, `'primary'`, `'dark'`… or `null`;
 `'body-tertiary'`), `theme` (`null`, `'light'` or `'dark'`), `position`
-(`'fixed-top'`, `'fixed-bottom'`, `'sticky-top'`, `'sticky-bottom'` or `null`)
-and `width` (`'fluid'`, `'fixed'` or a breakpoint; `'fluid'`). A value a key
-does not take is warned about and its default used. `createContainer` also takes
-`brand`, the brand's text or `false` for none.
+(`'fixed-top'`, `'fixed-bottom'`, `'sticky-top'`, `'sticky-bottom'` or `null`),
+`width` (`'fluid'`, `'fixed'` or a breakpoint; `'fluid'`) and `brand_mobile`,
+where the brand stands on a narrow screen: `'left'` or `'right'` of the
+toggler, `'center'`d in its row, or `'collapsed'` with the rest into the part
+that folds (`'left'`). A value a key does not take is warned about and its
+default used. `createContainer` also takes `brand`, the brand's text or `false`
+for none.
+
+The navbar's brand is a piece like the others: it is dragged among the lists,
+texts and zones of the part that folds - links, the brand, more links - and
+its panel aligns it after what comes before it, at the end, centered in the
+space left, or in the middle of the bar. Wherever it stands, on a narrow
+screen it goes where _Brand on mobile_ says: when that is not where it stands
+on a wide one, the navbar has two copies of it, one shown below the
+breakpoint and one from it, and the editor keeps them alike - a change to
+either is made to both. A navbar that never expands, or never folds, has a
+single brand.
 
 __`sidenav`:__ The options of the sidebars made new: `width` (a css length the
 browser takes as a `width`; `'280px'`), `bg` and `theme` (as the navbar's),
 `style` (`'pills'` or `'plain'`), `full_height` (`false`) and `responsive` (`null`
 for always visible, or the breakpoint below which it is an offcanvas a button
-opens). `createContainer` also takes `brand` and `trigger_label`, the button's
-text.
+opens), and `brand_align`, the brand at the `'start'` or in the `'center'`
+(`'start'`). `createContainer` also takes `brand` and `trigger_label`, the
+button's text.
 
 __`browse`:__ In the `navbar` and in the `sidenav` setting, the host's file
 browser: with it, the field for a link's URL, and the brand's image, has a
@@ -1170,7 +1184,7 @@ new GridEditor('#myGrid', {
     navbar: { expand: 'md', browse: function(done, field) { openMyFileBrowser(field.value).then(done); } },
     sidenav: { width: '20rem', responsive: 'lg' },
 });
-ge.createContainer('navbar', { brand: 'ACME', collapse: 'offcanvas' });
+ge.createContainer('navbar', { brand: 'ACME', collapse: 'offcanvas', brand_mobile: 'center' });
 ge.createContainer('sidenav', { brand: false, full_height: true });
 ```
 

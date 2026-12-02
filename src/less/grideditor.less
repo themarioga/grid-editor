@@ -395,9 +395,10 @@
         }
     }
     /* What does not drag keeps its plain drawer: a slide moves with its
-       arrows, and the brand stays where it is */
+       arrows, and a brand that stays where it is - a sidebar's, the mirror
+       of a navbar's beside the toggler */
     .ge-carousel-item > .ge-tools-drawer.ge-pane-drawer,
-    .ge-nav-brand > .ge-tools-drawer.ge-pane-drawer {
+    .ge-nav-brand > .ge-tools-drawer.ge-pane-drawer.ge-nav-still {
         gap: 0;
         padding: 0;
         background: transparent;
@@ -1546,6 +1547,13 @@ html.ge-sidebar-open {
    attribute, and the window decides */
 .ge-canvas {
     [data-ge-navbar-layout="collapsed"] {
+        /* A brand that is there twice: the copy beside the toggler */
+        .ge-nav-brand-desk {
+            display: none !important;
+        }
+        .ge-nav-brand-mirror {
+            display: block !important;
+        }
         .navbar-toggler {
             display: block !important;
         }
@@ -1567,6 +1575,13 @@ html.ge-sidebar-open {
         }
     }
     [data-ge-navbar-layout="expanded"] {
+        /* ... and the one among the pieces */
+        .ge-nav-brand-desk {
+            display: block !important;
+        }
+        .ge-nav-brand-mirror {
+            display: none !important;
+        }
         .navbar-toggler {
             display: none !important;
         }
@@ -1585,8 +1600,11 @@ html.ge-sidebar-open {
    a block with its header when collapsed and plain content when expanded */
 .ge-canvas.ge-editing {
     [data-ge-navbar-layout="collapsed"] {
+        /* A line of its own, as on a narrow screen, though the window is wide
+           enough for the navbar-expand-* that puts it beside the toggler */
         .navbar-collapse {
             display: block !important;
+            flex-basis: 100% !important;
         }
         .offcanvas {
             background-color: var(--bs-offcanvas-bg) !important;

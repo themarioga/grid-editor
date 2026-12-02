@@ -8,8 +8,11 @@ import * as pieces from './pieces.js';
 import * as markup from './markup.js';
 import * as convert from './convert.js';
 import * as dropdown from './dropdown.js';
+import * as brand from './brand.js';
 
 var wired = new WeakSet();
+var mirrored = new WeakSet();
+var undraggable = new WeakSet();
 
 /** The marks of a piece that are the editor's and not the page's. */
 var MARKS = /^ge-nav-/;
@@ -65,12 +68,94 @@ function labelTarget(node, kind) {
     return kind === 'nav-text' || kind === 'nav-brand' ? node : null;
 }
 
-/** The drawer of the brand, which cannot be moved or deleted: only the gear. */
+/** The drawer of a brand that cannot be moved or deleted: only the gear. */
 function brandDrawer(ge, node) {
-    var drawer = dom.element('div', { 'class': 'ge-tools-drawer ge-pane-drawer' });
+    var drawer = dom.element('div', { 'class': 'ge-tools-drawer ge-pane-drawer ge-nav-still' });
 
     node.insertBefore(drawer, node.firstChild);
     ge.addSettingsTool(drawer, node, []);
+
+    return drawer;
+}
+
+/** The drawer of a piece: move, gear and delete, the delete tool named for a piece. */
+function pieceDrawer(ge, node, kind, remove) {
+    var drawer = ge.createPaneControls(node, kind, [], ge.t('confirm.delete_nav_piece'), remove || function(removed) {
+        dom.fadeOut(node, 200, removed);
+    }, { presets: [] });
+
+    var del = dom.one(drawer, '.ge-delete-pane');
+    if (del) {
+        del.setAttribute('title', ge.t('tool.delete_nav_piece'));
+        del.setAttribute('aria-label', ge.t('tool.delete_nav_piece'));
+    }
+
+    return drawer;
+}
+
+/**
+ * The furniture of a brand, by what it is to the editor (brand.roleOf): the
+ * drawer of a piece, the same without its move tool, or only the gear. A
+ * drawer made for another role is made again. Deleting a navbar's brand
+ * takes every copy of it.
+ */
+function markBrand(ge, container, node) {
+    var role = brand.roleOf(container, node);
+
+    // A brand is a link, and the browser drags a link of its own accord:
+    // its drag would take the pointer from the editor's before it began
+    if (!undraggable.has(node)) {
+        undraggable.add(node);
+        node.addEventListener('dragstart', function(e) { e.preventDefault(); });
+    }
+    var drawer = dom.child(node, '.ge-tools-drawer');
+
+    dom.toggleClass(node, 'ge-nav-brand-mirror', role === 'mirror');
+    dom.toggleClass(node, 'ge-nav-brand-still', role !== 'piece');
+    dom.toggleClass(node, 'ge-nav-brand-desk', brand.isPairedSource(container, node));
+
+    if (drawer && drawer.getAttribute('data-ge-nav-role') === role) { return; }
+    if (drawer) { drawer.remove(); }
+
+    if (role === 'still' || role === 'mirror') {
+        drawer = brandDrawer(ge, node);
+    } else {
+        drawer = pieceDrawer(ge, node, 'nav-brand', function(removed) {
+            dom.fadeOut(node, 200, function() {
+                brand.removeAll(container);
+                removed();
+            });
+        });
+
+        if (role === 'fixed') {
+            var move = dom.one(drawer, '.ge-move');
+            if (move) { move.remove(); }
+            dom.addClass(drawer, 'ge-nav-still');
+        }
+    }
+
+    drawer.setAttribute('data-ge-nav-role', role);
+}
+
+/** What a copy of a brand written anew needs: its text editable, and kept the same as the other copy. */
+export function relabelBrand(ge, container, fallback) {
+    fallback = fallback || function() { return ge.t('container.navbar_brand'); };
+
+    return function(target) {
+        var copied = editInPlace(ge, target, fallback);
+        if (copied) { mirrorEdits(ge, container, copied, target, fallback); }
+    };
+}
+
+/** The two copies of a navbar's brand kept the same as either is renamed in place. */
+function mirrorEdits(ge, container, label, node, fallback) {
+    if (mirrored.has(label)) { return; }
+    mirrored.add(label);
+
+    var sync = function() { brand.syncFrom(container, node, relabelBrand(ge, container, fallback)); };
+
+    label.addEventListener('input', sync);
+    label.addEventListener('blur', sync);
 }
 
 function choice(label, choose, title) {
@@ -213,29 +298,25 @@ export function markContainer(ge, container, loaded) {
         dom.addClass(node, 'ge-nav-piece ge-' + kind);
 
         var labeled = labelTarget(node, kind);
-        if (labeled) { editInPlace(ge, labeled, fallbackFor(ge, node, kind, container)); }
-
-        if (dom.child(node, '.ge-tools-drawer')) { return; }
+        var fallback = fallbackFor(ge, node, kind, container);
+        var label = labeled ? editInPlace(ge, labeled, fallback) : null;
 
         if (kind === 'nav-brand') {
-            brandDrawer(ge, node);
+            if (label && type === 'navbar') { mirrorEdits(ge, container, label, node, fallback); }
+            markBrand(ge, container, node);
             return;
         }
 
-        var drawer = ge.createPaneControls(node, kind, [], ge.t('confirm.delete_nav_piece'), function(removed) {
-            dom.fadeOut(node, 200, removed);
-        }, { presets: [] });
+        if (dom.child(node, '.ge-tools-drawer')) { return; }
 
-        var del = dom.one(drawer, '.ge-delete-pane');
-        if (del) {
-            del.setAttribute('title', ge.t('tool.delete_nav_piece'));
-            del.setAttribute('aria-label', ge.t('tool.delete_nav_piece'));
-        }
+        var drawer = pieceDrawer(ge, node, kind);
 
         var adds = addsOf(ge, node, kind, container);
         if (adds) { pickerTool(ge, drawer, adds.title, adds.choices); }
         if (kind === 'nav-dropdown') { foldTool(ge, drawer, node); }
     });
+
+    if (type === 'navbar') { brand.remember(container); }
 
     if (type === 'dropdown') {
         var button = dropdown.mainOf(container) || dropdown.toggleOf(container);

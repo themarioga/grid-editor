@@ -202,6 +202,13 @@ The containers: tabs, accordions, popups, offcanvases, carousels, cards, navbars
 | `container.nav_brand_image` | Image | Brand's field for the image's src |
 | `container.nav_brand_alt` | Alt text | Brand's field for the image's alt |
 | `container.nav_brand_height` | Height (px) | Brand's field for the image's height, in pixels |
+| `container.nav_brand_mobile` | Brand on mobile | Navbar brand's field for what it does while the navbar is folded |
+| `container.nav_brand_mobile_left` | Left | Brand on mobile: beside the toggler, on its left |
+| `container.nav_brand_mobile_center` | Centered | Brand on mobile: in the middle of the bar |
+| `container.nav_brand_mobile_right` | Right | Brand on mobile: on the right, the toggler on the left |
+| `container.nav_brand_mobile_collapsed` | Folded | Brand on mobile: folded away with the links |
+| `container.sidenav_brand_align_start` | Left | Sidebar brand's alignment: at the left |
+| `container.sidenav_brand_align_center` | Center | Sidebar brand's alignment: in the middle (`justify-content-center`) |
 | `container.navbar_expand` | Expand | Its select for the breakpoint from which the navbar is expanded |
 | `container.navbar_expand_never` | Never | Expand: never, it is always folded |
 | `container.navbar_expand_always` | Always | Expand: always, it is never folded |
@@ -260,6 +267,7 @@ The containers: tabs, accordions, popups, offcanvases, carousels, cards, navbars
 | `container.nav_align_after` | After the previous | Alignment: right after the previous piece |
 | `container.nav_align_end` | At the end | Alignment: at the end (`ms-auto`) |
 | `container.nav_align_center` | Centered | Alignment: centered (`mx-auto`) |
+| `container.nav_align_bar_center` | Bar center | Navbar brand's alignment: the exact middle of the bar (`position-absolute start-50 translate-middle-x`) |
 | `container.nav_scroll` | Scroll | Its checkbox for a list that scrolls |
 | `container.nav_scroll_height` | Height | Its field for the height a list scrolls at |
 | `container.nav_bottom` | At the bottom | Its checkbox for a piece of the sidebar at the bottom (`mt-auto`) |

@@ -100,6 +100,13 @@ function hide(node) {
 function visible(node) {
   return !!(node.offsetWidth || node.offsetHeight || node.getClientRects().length);
 }
+function unwrap(node) {
+  var parent = node.parentNode;
+  while (node.firstChild) {
+    parent.insertBefore(node.firstChild, node);
+  }
+  node.remove();
+}
 function delegate(root, types, selector, handler, options) {
   var listener = function(event) {
     var match = closest(event.target, selector, root);
@@ -174,6 +181,13 @@ var EN = {
   "container.nav_brand_image": "Image",
   "container.nav_brand_alt": "Alt text",
   "container.nav_brand_height": "Height (px)",
+  "container.nav_brand_mobile": "Brand on mobile",
+  "container.nav_brand_mobile_left": "Left",
+  "container.nav_brand_mobile_center": "Centered",
+  "container.nav_brand_mobile_right": "Right",
+  "container.nav_brand_mobile_collapsed": "Folded",
+  "container.sidenav_brand_align_start": "Left",
+  "container.sidenav_brand_align_center": "Center",
   "container.navbar_expand": "Expand",
   "container.navbar_expand_never": "Never",
   "container.navbar_expand_always": "Always",
@@ -232,6 +246,7 @@ var EN = {
   "container.nav_align_after": "After the previous",
   "container.nav_align_end": "At the end",
   "container.nav_align_center": "Centered",
+  "container.nav_align_bar_center": "Bar center",
   "container.nav_scroll": "Scroll",
   "container.nav_scroll_height": "Height",
   "container.nav_bottom": "At the bottom",
@@ -940,8 +955,334 @@ function browseButton(ge, context, browse, node, property, current, apply) {
   return button;
 }
 
+// src/js/nav/brand.js
+var MODES = ["left", "center", "right", "collapsed"];
+var ALIGN_CLASSES = { after: "", end: "ms-auto", center: "mx-auto", bar: "position-absolute start-50 translate-middle-x" };
+var ALIGN_NAMES = ["ms-auto", "mx-auto", "position-absolute", "start-50", "translate-middle-x"];
+var SHOWN = /^d-(none|(sm|md|lg|xl|xxl)-(none|block))$/;
+function defaultMode(ge) {
+  var setting = (ge.settings.navbar || {}).brand_mobile;
+  return MODES.indexOf(setting) !== -1 ? setting : "left";
+}
+function expandOf(container) {
+  var nav = navOf(container);
+  var expand = false;
+  if (!nav) {
+    return false;
+  }
+  Array.prototype.forEach.call(nav.classList, function(name) {
+    if (name === "navbar-expand") {
+      expand = true;
+    }
+    if (/^navbar-expand-(sm|md|lg|xl|xxl)$/.test(name)) {
+      expand = name.slice(14);
+    }
+  });
+  return expand;
+}
+function isSpacer(node) {
+  return is(node, "span.navbar-toggler.invisible");
+}
+function spacerOf(wrap) {
+  return children(wrap, ".navbar-toggler").filter(isSpacer)[0] || null;
+}
+function makeSpacer() {
+  var spacer = element("span", { "class": "navbar-toggler invisible", "aria-hidden": "true" });
+  spacer.appendChild(element("span", { "class": "navbar-toggler-icon" }));
+  return spacer;
+}
+function togglerOf(container) {
+  var wrap = wrapOf(container);
+  return wrap ? children(wrap, ".navbar-toggler").filter(function(node) {
+    return !isSpacer(node);
+  })[0] || null : null;
+}
+function all2(container) {
+  var wrap = wrapOf(container);
+  var area = areaOf(container);
+  if (!wrap) {
+    return [];
+  }
+  var found = children(wrap, ".navbar-brand");
+  return area && area !== wrap ? found.concat(children(area, ".navbar-brand")) : found;
+}
+function alignOf(node) {
+  if (hasClass(node, "position-absolute") && hasClass(node, "start-50")) {
+    return "bar";
+  }
+  if (hasClass(node, "mx-auto")) {
+    return "center";
+  }
+  return hasClass(node, "ms-auto") ? "end" : "after";
+}
+function setAlign(node, align) {
+  removeClass(node, ALIGN_NAMES.join(" "));
+  if (ALIGN_CLASSES[align]) {
+    addClass(node, ALIGN_CLASSES[align]);
+  }
+  dropEmptyClass(node);
+}
+function stripShown(node) {
+  Array.prototype.filter.call(node.classList, function(name) {
+    return SHOWN.test(name);
+  }).forEach(function(name) {
+    node.classList.remove(name);
+  });
+  dropEmptyClass(node);
+}
+function before(node, other) {
+  return !!(node.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+function firstOf(area) {
+  return children(area).filter(function(node) {
+    return !hasClass(node, "ge-tools-drawer");
+  })[0] || null;
+}
+function read2(container) {
+  var wrap = wrapOf(container);
+  var area = areaOf(container);
+  var brands = all2(container);
+  var state = {
+    brands,
+    source: null,
+    mirror: null,
+    recognized: true,
+    mode: null,
+    align: "after",
+    bp: expandOf(container),
+    toggler: togglerOf(container),
+    wrap,
+    area
+  };
+  if (!brands.length) {
+    return state;
+  }
+  if (brands.length === 1) {
+    state.source = brands[0];
+  } else {
+    var bp = state.bp;
+    var outside = brands.filter(function(node) {
+      return node.parentElement === wrap;
+    });
+    var inside = brands.filter(function(node) {
+      return node.parentElement === area;
+    });
+    if (brands.length === 2 && typeof bp === "string" && area !== wrap && outside.length === 1 && inside.length === 1 && hasClass(outside[0], "d-" + bp + "-none") && hasClass(inside[0], "d-none") && hasClass(inside[0], "d-" + bp + "-block")) {
+      state.source = inside[0];
+      state.mirror = outside[0];
+    } else {
+      state.recognized = false;
+      return state;
+    }
+  }
+  state.align = alignOf(state.source);
+  state.mode = modeOf(state);
+  return state;
+}
+function applies(state) {
+  return !!state.toggler && state.bp !== true && !!state.area && state.area !== state.wrap;
+}
+function modeOf(state) {
+  if (!applies(state)) {
+    return null;
+  }
+  var outside = state.mirror || (state.source.parentElement === state.wrap ? state.source : null);
+  if (spacerOf(state.wrap)) {
+    return "center";
+  }
+  if (outside) {
+    return before(outside, state.toggler) ? "left" : "right";
+  }
+  return "collapsed";
+}
+function copyContent(from, to, relabel) {
+  ["href", "target", "rel", "title"].forEach(function(name) {
+    if (from.hasAttribute(name)) {
+      to.setAttribute(name, from.getAttribute(name));
+    } else {
+      to.removeAttribute(name);
+    }
+  });
+  var managed = function(name) {
+    return /^ge-/.test(name) || SHOWN.test(name) || ALIGN_NAMES.indexOf(name) !== -1;
+  };
+  var kept = Array.prototype.filter.call(to.classList, managed);
+  var given = Array.prototype.filter.call(from.classList, function(name) {
+    return !managed(name);
+  });
+  to.className = given.concat(kept).join(" ");
+  children(to).concat(Array.prototype.filter.call(to.childNodes, function(node) {
+    return node.nodeType !== 1;
+  })).filter(function(node) {
+    return !(node.nodeType === 1 && hasClass(node, "ge-tools-drawer"));
+  }).forEach(function(node) {
+    node.remove();
+  });
+  Array.prototype.forEach.call(from.childNodes, function(node) {
+    if (node.nodeType === 1 && hasClass(node, "ge-tools-drawer")) {
+      return;
+    }
+    if (node.nodeType === 1 && hasClass(node, "ge-pane-label")) {
+      to.appendChild(document.createTextNode(node.textContent));
+      return;
+    }
+    var copy = node.cloneNode(true);
+    if (copy.nodeType === 1) {
+      all(copy, ".ge-pane-label").forEach(function(label) {
+        unwrap(label);
+      });
+    }
+    to.appendChild(copy);
+  });
+  if (relabel) {
+    relabel(to);
+  }
+}
+function otherOf(container, node) {
+  var state = read2(container);
+  if (!state.mirror) {
+    return null;
+  }
+  if (node === state.source) {
+    return state.mirror;
+  }
+  return node === state.mirror ? state.source : null;
+}
+function syncFrom(container, node, relabel) {
+  var other = otherOf(container, node);
+  if (other) {
+    copyContent(node, other, relabel);
+  }
+}
+function makeMirror(source, bp) {
+  var mirror = element("a", {});
+  copyContent(source, mirror);
+  addClass(mirror, "navbar-brand d-" + bp + "-none");
+  return mirror;
+}
+function lift(container, mode) {
+  var state = read2(container);
+  if (!state.recognized) {
+    return null;
+  }
+  var kept = { mode: mode !== void 0 ? mode : state.mode, align: state.align };
+  if (!state.source) {
+    return kept;
+  }
+  var spacer = state.wrap ? spacerOf(state.wrap) : null;
+  if (spacer) {
+    spacer.remove();
+  }
+  if (state.mirror) {
+    state.mirror.remove();
+  }
+  stripShown(state.source);
+  if (state.area && state.source.parentElement !== state.area) {
+    state.area.insertBefore(state.source, firstOf(state.area));
+  }
+  return kept;
+}
+function settle(ge, container, kept) {
+  if (!kept) {
+    return;
+  }
+  var state = read2(container);
+  var source = state.source;
+  if (!source || !state.recognized) {
+    return;
+  }
+  var align = kept.align || "after";
+  var mode = kept.mode || defaultMode(ge);
+  if (!applies(state)) {
+    setAlign(source, align);
+    return;
+  }
+  if (mode === "collapsed") {
+    setAlign(source, align === "bar" ? "center" : align);
+    return;
+  }
+  var place = function(node) {
+    if (mode === "right") {
+      state.wrap.insertBefore(node, state.toggler.nextSibling);
+      return;
+    }
+    state.wrap.insertBefore(node, state.toggler);
+    if (mode === "center") {
+      state.wrap.insertBefore(makeSpacer(), node);
+    }
+  };
+  if (state.bp === false) {
+    setAlign(source, "after");
+    place(source);
+    return;
+  }
+  if (firstOf(state.area) === source && align === "after") {
+    setAlign(source, "after");
+    place(source);
+    return;
+  }
+  setAlign(source, align);
+  addClass(source, "d-none d-" + state.bp + "-block");
+  place(makeMirror(source, state.bp));
+}
+function relayout(ge, container, changes) {
+  var state = read2(container);
+  if (!state.recognized || !state.source) {
+    return false;
+  }
+  var kept = lift(container, changes.mode !== void 0 ? changes.mode : void 0);
+  if (changes.align !== void 0) {
+    kept.align = changes.align;
+  }
+  if (kept.mode === "collapsed" && kept.align === "bar") {
+    kept.align = "center";
+  }
+  settle(ge, container, kept);
+  return true;
+}
+function removeAll(container) {
+  var wrap = wrapOf(container);
+  var spacer = wrap ? spacerOf(wrap) : null;
+  all2(container).forEach(function(node) {
+    node.remove();
+  });
+  if (spacer) {
+    spacer.remove();
+  }
+}
+function roleOf(container, node) {
+  if (typeOf(container) !== "navbar") {
+    return "still";
+  }
+  var state = read2(container);
+  if (!state.recognized) {
+    return node.parentElement === state.area ? "piece" : "still";
+  }
+  if (node === state.mirror) {
+    return "mirror";
+  }
+  if (state.bp === false && applies(state) && state.mode !== "collapsed") {
+    return "fixed";
+  }
+  return "piece";
+}
+function isPairedSource(container, node) {
+  if (typeOf(container) !== "navbar") {
+    return false;
+  }
+  var state = read2(container);
+  return !!state.mirror && node === state.source;
+}
+var remembered = /* @__PURE__ */ new WeakMap();
+function remember(container) {
+  var state = read2(container);
+  remembered.set(container, state.recognized ? state.mode : null);
+}
+
 // src/js/nav/drawers.js
 var wired = /* @__PURE__ */ new WeakSet();
+var mirrored = /* @__PURE__ */ new WeakSet();
+var undraggable = /* @__PURE__ */ new WeakSet();
 var MARKS = /^ge-nav-/;
 function labelOf(node) {
   var existing = child(node, ".ge-pane-label");
@@ -994,9 +1335,80 @@ function labelTarget(node, kind) {
   return kind === "nav-text" || kind === "nav-brand" ? node : null;
 }
 function brandDrawer(ge, node) {
-  var drawer = element("div", { "class": "ge-tools-drawer ge-pane-drawer" });
+  var drawer = element("div", { "class": "ge-tools-drawer ge-pane-drawer ge-nav-still" });
   node.insertBefore(drawer, node.firstChild);
   ge.addSettingsTool(drawer, node, []);
+  return drawer;
+}
+function pieceDrawer(ge, node, kind, remove) {
+  var drawer = ge.createPaneControls(node, kind, [], ge.t("confirm.delete_nav_piece"), remove || function(removed) {
+    fadeOut(node, 200, removed);
+  }, { presets: [] });
+  var del = one(drawer, ".ge-delete-pane");
+  if (del) {
+    del.setAttribute("title", ge.t("tool.delete_nav_piece"));
+    del.setAttribute("aria-label", ge.t("tool.delete_nav_piece"));
+  }
+  return drawer;
+}
+function markBrand(ge, container, node) {
+  var role = roleOf(container, node);
+  if (!undraggable.has(node)) {
+    undraggable.add(node);
+    node.addEventListener("dragstart", function(e) {
+      e.preventDefault();
+    });
+  }
+  var drawer = child(node, ".ge-tools-drawer");
+  toggleClass(node, "ge-nav-brand-mirror", role === "mirror");
+  toggleClass(node, "ge-nav-brand-still", role !== "piece");
+  toggleClass(node, "ge-nav-brand-desk", isPairedSource(container, node));
+  if (drawer && drawer.getAttribute("data-ge-nav-role") === role) {
+    return;
+  }
+  if (drawer) {
+    drawer.remove();
+  }
+  if (role === "still" || role === "mirror") {
+    drawer = brandDrawer(ge, node);
+  } else {
+    drawer = pieceDrawer(ge, node, "nav-brand", function(removed) {
+      fadeOut(node, 200, function() {
+        removeAll(container);
+        removed();
+      });
+    });
+    if (role === "fixed") {
+      var move = one(drawer, ".ge-move");
+      if (move) {
+        move.remove();
+      }
+      addClass(drawer, "ge-nav-still");
+    }
+  }
+  drawer.setAttribute("data-ge-nav-role", role);
+}
+function relabelBrand(ge, container, fallback) {
+  fallback = fallback || function() {
+    return ge.t("container.navbar_brand");
+  };
+  return function(target) {
+    var copied = editInPlace(ge, target, fallback);
+    if (copied) {
+      mirrorEdits(ge, container, copied, target, fallback);
+    }
+  };
+}
+function mirrorEdits(ge, container, label, node, fallback) {
+  if (mirrored.has(label)) {
+    return;
+  }
+  mirrored.add(label);
+  var sync = function() {
+    syncFrom(container, node, relabelBrand(ge, container, fallback));
+  };
+  label.addEventListener("input", sync);
+  label.addEventListener("blur", sync);
 }
 function choice(label, choose, title) {
   return { label, title: title || label, choose };
@@ -1126,24 +1538,19 @@ function markContainer(ge, container, loaded) {
     var kind = each.kind;
     addClass(node, "ge-nav-piece ge-" + kind);
     var labeled = labelTarget(node, kind);
-    if (labeled) {
-      editInPlace(ge, labeled, fallbackFor(ge, node, kind, container));
+    var fallback = fallbackFor(ge, node, kind, container);
+    var label = labeled ? editInPlace(ge, labeled, fallback) : null;
+    if (kind === "nav-brand") {
+      if (label && type === "navbar") {
+        mirrorEdits(ge, container, label, node, fallback);
+      }
+      markBrand(ge, container, node);
+      return;
     }
     if (child(node, ".ge-tools-drawer")) {
       return;
     }
-    if (kind === "nav-brand") {
-      brandDrawer(ge, node);
-      return;
-    }
-    var drawer = ge.createPaneControls(node, kind, [], ge.t("confirm.delete_nav_piece"), function(removed) {
-      fadeOut(node, 200, removed);
-    }, { presets: [] });
-    var del = one(drawer, ".ge-delete-pane");
-    if (del) {
-      del.setAttribute("title", ge.t("tool.delete_nav_piece"));
-      del.setAttribute("aria-label", ge.t("tool.delete_nav_piece"));
-    }
+    var drawer = pieceDrawer(ge, node, kind);
     var adds = addsOf(ge, node, kind, container);
     if (adds) {
       pickerTool(ge, drawer, adds.title, adds.choices);
@@ -1152,6 +1559,9 @@ function markContainer(ge, container, loaded) {
       foldTool(ge, drawer, node);
     }
   });
+  if (type === "navbar") {
+    remember(container);
+  }
   if (type === "dropdown") {
     var button = mainOf(container) || toggleOf(container);
     if (button) {
@@ -1303,17 +1713,17 @@ function setActive(container, anchor, on) {
   addClass(anchor, "active");
   anchor.setAttribute("aria-current", "page");
 }
-function alignOf(node) {
+function alignOf2(node) {
   return hasClass(node, "ms-auto") ? "end" : hasClass(node, "mx-auto") ? "center" : "after";
 }
 function settingsOf(ge, container) {
   return ge.settings[typeOf(container)] || {};
 }
-function urlFieldFor(ge, context, kept, container, node, property, name, label, read2, write, browseNode) {
+function urlFieldFor(ge, context, kept, container, node, property, name, label, read3, write, browseNode) {
   var field = textControl(write);
   var holder = element("div", { "class": "input-group input-group-sm" });
   holder.appendChild(field.control);
-  var button = browseButton(ge, context, settingsOf(ge, container).browse, browseNode || node, property, read2, function(url) {
+  var button = browseButton(ge, context, settingsOf(ge, container).browse, browseNode || node, property, read3, function(url) {
     write(url);
     kept.render();
   });
@@ -1323,7 +1733,7 @@ function urlFieldFor(ge, context, kept, container, node, property, name, label, 
   return {
     row: fieldRow(name, label, holder, field.id),
     render: function() {
-      field.control.value = read2();
+      field.control.value = read3();
     }
   };
 }
@@ -1383,8 +1793,8 @@ function linkFieldsFor(ge, context, kept, container, node, anchor, fields) {
 function createPanels(ge, loaded) {
   var kept = sectionsOf();
   var context = { destroyed: false };
-  function urlField(container, node, property, name, label, read2, write, browseNode) {
-    return urlFieldFor(ge, context, kept, container, node, property, name, label, read2, write, browseNode);
+  function urlField(container, node, property, name, label, read3, write, browseNode) {
+    return urlFieldFor(ge, context, kept, container, node, property, name, label, read3, write, browseNode);
   }
   function linkFields(container, node, anchor, fields) {
     linkFieldsFor(ge, context, kept, container, node, anchor, fields);
@@ -1467,7 +1877,7 @@ function createPanels(ge, loaded) {
     fields.push({
       row: fieldRow("align", ge.t("container.nav_align"), align.control, align.id),
       render: function() {
-        align.control.value = alignOf(node);
+        align.control.value = alignOf2(node);
       }
     });
   }
@@ -1523,6 +1933,12 @@ function createPanels(ge, loaded) {
     var imageOf = function() {
       return child(node, "img");
     };
+    var type = typeOf(container);
+    var synced = function() {
+      if (type === "navbar") {
+        syncFrom(container, node, relabelBrand(ge, container));
+      }
+    };
     fields.push(urlField(
       container,
       node,
@@ -1534,6 +1950,7 @@ function createPanels(ge, loaded) {
       },
       function(value) {
         node.setAttribute("href", value);
+        synced();
       }
     ));
     fields.push(urlField(
@@ -1548,6 +1965,7 @@ function createPanels(ge, loaded) {
       },
       function(value) {
         setImage(value);
+        synced();
       },
       function() {
         return imageOf() || node;
@@ -1558,6 +1976,7 @@ function createPanels(ge, loaded) {
       if (img) {
         img.setAttribute("alt", value);
       }
+      synced();
     });
     fields.push({
       row: fieldRow("alt", ge.t("container.nav_brand_alt"), alt.control, alt.id),
@@ -1574,6 +1993,7 @@ function createPanels(ge, loaded) {
       if (valid && img) {
         img.setAttribute("height", String(parseInt(value, 10)));
       }
+      synced();
     });
     fields.push({
       row: fieldRow("image_height", ge.t("container.nav_brand_height"), height.control, height.id),
@@ -1584,6 +2004,11 @@ function createPanels(ge, loaded) {
         markInvalid(height.control, false);
       }
     });
+    if (type === "navbar") {
+      navbarBrandFields(container, node, fields);
+    } else {
+      sidenavBrandFields(node, fields);
+    }
     function setImage(url) {
       var img = imageOf();
       if (url === "") {
@@ -1607,6 +2032,64 @@ function createPanels(ge, loaded) {
       })[0] || null;
       node.insertBefore(element("img", { src: url, alt: "", height: "30" }), first || node.firstChild);
     }
+  }
+  function navbarBrandFields(container, node, fields) {
+    var change = function(changes) {
+      if (!relayout(ge, container, changes)) {
+        return;
+      }
+      markContainer(ge, container, loaded);
+      kept.render();
+    };
+    var align = selectControl([
+      { value: "after", label: ge.t("container.nav_align_after") },
+      { value: "end", label: ge.t("container.nav_align_end") },
+      { value: "center", label: ge.t("container.nav_align_center") },
+      { value: "bar", label: ge.t("container.nav_align_bar_center") }
+    ], function(value) {
+      change({ align: value });
+    });
+    fields.push({
+      row: fieldRow("align", ge.t("container.nav_align"), align.control, align.id),
+      render: function() {
+        var state = read2(container);
+        var fixed = state.bp === false && applies(state) && state.mode !== "collapsed";
+        align.control.value = state.recognized && state.source ? state.align : "after";
+        align.control.disabled = !state.recognized || !state.source || fixed;
+        align.control.querySelector('option[value="bar"]').disabled = state.mode === "collapsed";
+      }
+    });
+    var mobile = selectControl([
+      { value: "left", label: ge.t("container.nav_brand_mobile_left") },
+      { value: "center", label: ge.t("container.nav_brand_mobile_center") },
+      { value: "right", label: ge.t("container.nav_brand_mobile_right") },
+      { value: "collapsed", label: ge.t("container.nav_brand_mobile_collapsed") }
+    ], function(value) {
+      change({ mode: value });
+    });
+    fields.push({
+      row: fieldRow("brand_mobile", ge.t("container.nav_brand_mobile"), mobile.control, mobile.id),
+      render: function() {
+        var state = read2(container);
+        mobile.control.value = state.mode || "left";
+        mobile.control.disabled = !state.recognized || !state.source || state.mode === null;
+      }
+    });
+  }
+  function sidenavBrandFields(node, fields) {
+    var align = selectControl([
+      { value: "start", label: ge.t("container.sidenav_brand_align_start") },
+      { value: "center", label: ge.t("container.sidenav_brand_align_center") }
+    ], function(value) {
+      toggleClass(node, "justify-content-center", value === "center");
+      dropEmptyClass(node);
+    });
+    fields.push({
+      row: fieldRow("brand_align", ge.t("container.nav_align"), align.control, align.id),
+      render: function() {
+        align.control.value = hasClass(node, "justify-content-center") ? "center" : "start";
+      }
+    });
   }
   function fieldsOf(container, node, kind) {
     var type = typeOf(container);
@@ -1890,6 +2373,7 @@ function registerNav() {
       // dropdowns of a list, and the items of a menu, each among its own
       onSortable: function(sortable) {
         var holders = [];
+        var wraps = [];
         var lists = [];
         var menus = [];
         all(ge.canvas, "[data-ge-container]").forEach(function(container) {
@@ -1907,6 +2391,10 @@ function registerNav() {
           if (holder) {
             holders.push(holder);
           }
+          var wrap = typeOf(container) === "navbar" ? wrapOf(container) : null;
+          if (wrap && holder && wrap !== holder) {
+            wraps.push(wrap);
+          }
           piecesOf(container, loaded).forEach(function(each) {
             if (each.kind === "nav-list") {
               lists.push(each.node);
@@ -1916,7 +2404,24 @@ function registerNav() {
             }
           });
         });
-        sortable(holders, { draggable: ".ge-nav-list, .ge-nav-text, .ge-nav-zone", group: "nav-block" });
+        sortable(holders, {
+          draggable: ".ge-nav-list, .ge-nav-text, .ge-nav-zone, .ge-nav-brand:not(.ge-nav-brand-still)",
+          group: "nav-block",
+          accepts: function(list2, item) {
+            if (!is(item, ".navbar-brand")) {
+              return true;
+            }
+            var owner = ownerOf(item, loaded);
+            return !!owner && holderOf(owner) === list2;
+          }
+        });
+        sortable(wraps, {
+          draggable: ".ge-nav-brand:not(.ge-nav-brand-still)",
+          group: "nav-block",
+          accepts: function() {
+            return false;
+          }
+        });
         sortable(lists, { draggable: ".ge-nav-link, .ge-nav-dropdown", group: "nav-item" });
         sortable(menus.filter(Boolean), { draggable: ".ge-nav-menu-item", group: "nav-menu-item" });
       },

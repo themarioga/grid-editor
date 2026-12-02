@@ -285,7 +285,8 @@
        room between them, and that room is what drags. Both classes, so it
        outweighs what a tab or an accordion item says of its own drawer */
   /* What does not drag keeps its plain drawer: a slide moves with its
-       arrows, and the brand stays where it is */
+       arrows, and a brand that stays where it is - a sidebar's, the mirror
+       of a navbar's beside the toggler */
 }
 .ge-canvas.ge-editing.ge-drag-drawer .ge-tools-drawer {
   cursor: move;
@@ -339,14 +340,14 @@
   opacity: 0.7;
 }
 .ge-canvas.ge-editing.ge-drag-drawer .ge-carousel-item > .ge-tools-drawer.ge-pane-drawer,
-.ge-canvas.ge-editing.ge-drag-drawer .ge-nav-brand > .ge-tools-drawer.ge-pane-drawer {
+.ge-canvas.ge-editing.ge-drag-drawer .ge-nav-brand > .ge-tools-drawer.ge-pane-drawer.ge-nav-still {
   gap: 0;
   padding: 0;
   background: transparent;
   cursor: auto;
 }
 .ge-canvas.ge-editing.ge-drag-drawer .ge-carousel-item > .ge-tools-drawer.ge-pane-drawer::before,
-.ge-canvas.ge-editing.ge-drag-drawer .ge-nav-brand > .ge-tools-drawer.ge-pane-drawer::before {
+.ge-canvas.ge-editing.ge-drag-drawer .ge-nav-brand > .ge-tools-drawer.ge-pane-drawer.ge-nav-still::before {
   content: none;
 }
 .ge-canvas.ge-editing.ge-drag-drawer .ge-carousel-item > .ge-tools-drawer.ge-pane-drawer {
@@ -1627,6 +1628,15 @@ html.ge-sidebar-open {
    a navbar out, and that is what shows - in the preview too. The selectors
    outweigh Bootstrap's !important utilities. In the all view there is no
    attribute, and the window decides */
+.ge-canvas [data-ge-navbar-layout="collapsed"] {
+  /* A brand that is there twice: the copy beside the toggler */
+}
+.ge-canvas [data-ge-navbar-layout="collapsed"] .ge-nav-brand-desk {
+  display: none !important;
+}
+.ge-canvas [data-ge-navbar-layout="collapsed"] .ge-nav-brand-mirror {
+  display: block !important;
+}
 .ge-canvas [data-ge-navbar-layout="collapsed"] .navbar-toggler {
   display: block !important;
 }
@@ -1644,6 +1654,15 @@ html.ge-sidebar-open {
 .ge-canvas [data-ge-navbar-layout="collapsed"] .navbar-nav .dropdown-menu {
   position: static !important;
 }
+.ge-canvas [data-ge-navbar-layout="expanded"] {
+  /* ... and the one among the pieces */
+}
+.ge-canvas [data-ge-navbar-layout="expanded"] .ge-nav-brand-desk {
+  display: block !important;
+}
+.ge-canvas [data-ge-navbar-layout="expanded"] .ge-nav-brand-mirror {
+  display: none !important;
+}
 .ge-canvas [data-ge-navbar-layout="expanded"] .navbar-toggler {
   display: none !important;
 }
@@ -1657,8 +1676,13 @@ html.ge-sidebar-open {
 }
 /* The same while editing: the part that folds is open, and an offcanvas is
    a block with its header when collapsed and plain content when expanded */
+.ge-canvas.ge-editing [data-ge-navbar-layout="collapsed"] {
+  /* A line of its own, as on a narrow screen, though the window is wide
+           enough for the navbar-expand-* that puts it beside the toggler */
+}
 .ge-canvas.ge-editing [data-ge-navbar-layout="collapsed"] .navbar-collapse {
   display: block !important;
+  flex-basis: 100% !important;
 }
 .ge-canvas.ge-editing [data-ge-navbar-layout="collapsed"] .offcanvas {
   background-color: var(--bs-offcanvas-bg) !important;

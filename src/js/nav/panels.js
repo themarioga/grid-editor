@@ -6,7 +6,8 @@ import * as dom from '../dom.js';
 import * as pieces from './pieces.js';
 import * as convert from './convert.js';
 import { browseButton } from './browse.js';
-import { editInPlace } from './drawers.js';
+import { editInPlace, relabelBrand, markContainer } from './drawers.js';
+import * as brand from './brand.js';
 
 var counter = 0;
 
@@ -322,19 +323,26 @@ export function createPanels(ge, loaded) {
 
     function brandFields(container, node, fields) {
         var imageOf = function() { return dom.child(node, 'img'); };
+        var type = pieces.typeOf(container);
+
+        // The other copy of a navbar's brand follows every change
+        var synced = function() {
+            if (type === 'navbar') { brand.syncFrom(container, node, relabelBrand(ge, container)); }
+        };
 
         fields.push(urlField(container, node, 'href', 'href', ge.t('container.nav_href'),
             function() { return node.getAttribute('href') || ''; },
-            function(value) { node.setAttribute('href', value); }));
+            function(value) { node.setAttribute('href', value); synced(); }));
 
         fields.push(urlField(container, node, 'src', 'image', ge.t('container.nav_brand_image'),
             function() { var img = imageOf(); return img ? img.getAttribute('src') || '' : ''; },
-            function(value) { setImage(value); },
+            function(value) { setImage(value); synced(); },
             function() { return imageOf() || node; }));
 
         var alt = textControl(function(value) {
             var img = imageOf();
             if (img) { img.setAttribute('alt', value); }
+            synced();
         });
         fields.push({
             row: fieldRow('alt', ge.t('container.nav_brand_alt'), alt.control, alt.id),
@@ -352,6 +360,7 @@ export function createPanels(ge, loaded) {
 
             markInvalid(height.control, !valid);
             if (valid && img) { img.setAttribute('height', String(parseInt(value, 10))); }
+            synced();
         });
         fields.push({
             row: fieldRow('image_height', ge.t('container.nav_brand_height'), height.control, height.id),
@@ -363,6 +372,8 @@ export function createPanels(ge, loaded) {
                 markInvalid(height.control, false);
             },
         });
+
+        if (type === 'navbar') { navbarBrandFields(container, node, fields); } else { sidenavBrandFields(node, fields); }
 
         function setImage(url) {
             var img = imageOf();
@@ -385,6 +396,68 @@ export function createPanels(ge, loaded) {
 
             node.insertBefore(dom.element('img', { src: url, alt: '', height: '30' }), first || node.firstChild);
         }
+    }
+
+    /** Where a navbar's brand stands from its breakpoint up, and what it does while the navbar is folded. */
+    function navbarBrandFields(container, node, fields) {
+        var change = function(changes) {
+            if (!brand.relayout(ge, container, changes)) { return; }
+
+            markContainer(ge, container, loaded);
+            kept.render();
+        };
+
+        var align = selectControl([
+            { value: 'after', label: ge.t('container.nav_align_after') },
+            { value: 'end', label: ge.t('container.nav_align_end') },
+            { value: 'center', label: ge.t('container.nav_align_center') },
+            { value: 'bar', label: ge.t('container.nav_align_bar_center') },
+        ], function(value) { change({ align: value }); });
+
+        fields.push({
+            row: fieldRow('align', ge.t('container.nav_align'), align.control, align.id),
+            render: function() {
+                var state = brand.read(container);
+                var fixed = state.bp === false && brand.applies(state) && state.mode !== 'collapsed';
+
+                align.control.value = state.recognized && state.source ? state.align : 'after';
+                align.control.disabled = !state.recognized || !state.source || fixed;
+                align.control.querySelector('option[value="bar"]').disabled = state.mode === 'collapsed';
+            },
+        });
+
+        var mobile = selectControl([
+            { value: 'left', label: ge.t('container.nav_brand_mobile_left') },
+            { value: 'center', label: ge.t('container.nav_brand_mobile_center') },
+            { value: 'right', label: ge.t('container.nav_brand_mobile_right') },
+            { value: 'collapsed', label: ge.t('container.nav_brand_mobile_collapsed') },
+        ], function(value) { change({ mode: value }); });
+
+        fields.push({
+            row: fieldRow('brand_mobile', ge.t('container.nav_brand_mobile'), mobile.control, mobile.id),
+            render: function() {
+                var state = brand.read(container);
+
+                mobile.control.value = state.mode || 'left';
+                mobile.control.disabled = !state.recognized || !state.source || state.mode === null;
+            },
+        });
+    }
+
+    /** A sidenav's brand, at the left or in the middle of its panel. */
+    function sidenavBrandFields(node, fields) {
+        var align = selectControl([
+            { value: 'start', label: ge.t('container.sidenav_brand_align_start') },
+            { value: 'center', label: ge.t('container.sidenav_brand_align_center') },
+        ], function(value) {
+            dom.toggleClass(node, 'justify-content-center', value === 'center');
+            dom.dropEmptyClass(node);
+        });
+
+        fields.push({
+            row: fieldRow('brand_align', ge.t('container.nav_align'), align.control, align.id),
+            render: function() { align.control.value = dom.hasClass(node, 'justify-content-center') ? 'center' : 'start'; },
+        });
     }
 
     /** The fields of a piece, or an empty list for a piece with none. */

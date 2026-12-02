@@ -62,6 +62,7 @@ export function registerNav() {
             // dropdowns of a list, and the items of a menu, each among its own
             onSortable: function(sortable) {
                 var holders = [];
+                var wraps = [];
                 var lists = [];
                 var menus = [];
 
@@ -80,13 +81,33 @@ export function registerNav() {
                     var holder = pieces.holderOf(container);
                     if (holder) { holders.push(holder); }
 
+                    // A navbar's brand beside its toggler is dragged from there into the area
+                    var wrap = pieces.typeOf(container) === 'navbar' ? pieces.wrapOf(container) : null;
+                    if (wrap && holder && wrap !== holder) { wraps.push(wrap); }
+
                     pieces.piecesOf(container, loaded).forEach(function(each) {
                         if (each.kind === 'nav-list') { lists.push(each.node); }
                         if (each.kind === 'nav-dropdown') { menus.push(pieces.menuOf(each.node)); }
                     });
                 });
 
-                sortable(holders, { draggable: '.ge-nav-list, .ge-nav-text, .ge-nav-zone', group: 'nav-block' });
+                // A brand goes only into the area of its own navbar, and nothing goes beside the toggler
+                sortable(holders, {
+                    draggable: '.ge-nav-list, .ge-nav-text, .ge-nav-zone, .ge-nav-brand:not(.ge-nav-brand-still)',
+                    group: 'nav-block',
+                    accepts: function(list, item) {
+                        if (!dom.is(item, '.navbar-brand')) { return true; }
+
+                        var owner = pieces.ownerOf(item, loaded);
+
+                        return !!owner && pieces.holderOf(owner) === list;
+                    },
+                });
+                sortable(wraps, {
+                    draggable: '.ge-nav-brand:not(.ge-nav-brand-still)',
+                    group: 'nav-block',
+                    accepts: function() { return false; },
+                });
                 sortable(lists, { draggable: '.ge-nav-link, .ge-nav-dropdown', group: 'nav-item' });
                 sortable(menus.filter(Boolean), { draggable: '.ge-nav-menu-item', group: 'nav-menu-item' });
             },

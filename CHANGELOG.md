@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A navbar's brand is a piece of the part that folds, as its lists, texts and
+  zones are: it is dragged among them - links, the brand, more links - and
+  its panel has an _Alignment_ (after the previous, at the end, centered, or
+  in the middle of the bar) and a _Brand on mobile_: left or right of the
+  toggler, centered in its row, or folded with the rest. When the brand does
+  not stand on a wide screen where it does on a narrow one, the navbar gets
+  two copies of it, one for each, and the editor keeps them alike. The
+  `navbar` setting and `createContainer` take `brand_mobile`.
+- A sidebar's brand is aligned at the start or in the center, from its panel
+  or with `brand_align` in the `sidenav` setting and in `createContainer`.
+
+### Changed
+- The navbar's brand has a move tool and a bin, besides its gear: the bin
+  takes it off, as unchecking _Brand_ does. A navbar's brand from the host's
+  markup is read the same way, and two brands that make a pair - one hidden
+  below the breakpoint in the part that folds, one hidden from it beside the
+  toggler - are read as one.
+
+### Fixed
+- In the editor's phone and tablet views, a navbar's part that folds, shown
+  open, takes a line of its own under the toggler, as on a narrow screen,
+  rather than standing beside it when the window is wide.
+
 
 ## [9.4.2] - 2026-12-02
 

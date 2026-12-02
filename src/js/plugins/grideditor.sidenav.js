@@ -42,6 +42,7 @@ var DEFAULTS = {
     style: 'pills',
     full_height: false,
     responsive: null,
+    brand_align: 'start',
 };
 
 GridEditor.containers.sidenav = function(ge) {
@@ -55,6 +56,7 @@ GridEditor.containers.sidenav = function(ge) {
         theme: [null, 'light', 'dark'],
         style: ['pills', 'plain'],
         responsive: [null].concat(BREAKPOINTS),
+        brand_align: ['start', 'center'],
     };
 
     /** A width the browser takes: a text that is not blank, and that `width` accepts. */
@@ -183,7 +185,7 @@ GridEditor.containers.sidenav = function(ge) {
         }
     }
 
-    function setBrand(container, text) {
+    function setBrand(container, text, options) {
         var panel = pieces.panelOf(container);
         var brand = dom.child(panel, 'a[data-ge-nav="brand"]');
 
@@ -199,6 +201,9 @@ GridEditor.containers.sidenav = function(ge) {
             href: '#',
             'data-ge-nav': 'brand',
         }, text);
+
+        // In the middle of the panel, as the option or the setting says
+        if (chosen(options || {}, 'brand_align') === 'center') { dom.addClass(made, 'justify-content-center'); }
 
         panel.insertBefore(made, after ? after.nextSibling : panel.firstChild);
     }
@@ -324,7 +329,7 @@ GridEditor.containers.sidenav = function(ge) {
             var brand = brandOf(options);
 
             ge.setHostStyle(panel, 'width', width);
-            if (brand !== false) { setBrand(container, brand); }
+            if (brand !== false) { setBrand(container, brand, options); }
             panel.appendChild(markup.list(ge, 'sidenav', pills, 3));
 
             write(container, 'bg', chosen(options, 'bg'));

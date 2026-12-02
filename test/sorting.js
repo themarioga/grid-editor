@@ -182,15 +182,14 @@ async function paneDrawerTests(t) {
         };
         return {
             grips: ['#tab1', '#acc1', '#link1', '#item1', '#side1',
-                '#navN .ge-nav-dropdown', '#navN .ge-nav-list'].map(function(selector) {
+                '#navN .ge-nav-dropdown', '#navN .ge-nav-list', '#navN .ge-nav-brand'].map(function(selector) {
                 return selector + ':' + grip(document.querySelector(selector));
             }),
-            brandPlain: plain(document.querySelector('#navN .ge-nav-brand')) &&
-                plain(document.querySelector('#sideS .ge-nav-brand')),
+            brandPlain: plain(document.querySelector('#sideS .ge-nav-brand')),
             slidePlain: plain(document.querySelector('#carC .ge-carousel-item')),
         };
     `);
-    t.check('with drag_handle drawer a piece’s drawer has a grip that is no tool, the brand’s and a slide’s none',
+    t.check('with drag_handle drawer a piece’s drawer has a grip that is no tool, a navbar’s brand too; a sidebar’s brand’s and a slide’s none',
         grips.grips.every(function(each) { return /:true$/.test(each); }) && grips.brandPlain && grips.slidePlain,
         grips);
 
