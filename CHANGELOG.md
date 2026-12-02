@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+## [9.5.0] - 2026-12-02
+
 ### Added
 - A navbar's brand is a piece of the part that folds, as its lists, texts and
   zones are: it is dragged among them - links, the brand, more links - and
